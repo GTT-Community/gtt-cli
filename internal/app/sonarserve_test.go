@@ -571,22 +571,24 @@ func TestDaemonBindsLoopbackWritesNoSecretAndStops(t *testing.T) {
 	b := &fakeBootstrap{compatible: true, results: map[string]ports.OperationResult{}}
 	a, _ := newApp(t, b)
 	done := make(chan error, 1)
-	go func() { done <- a.SonarServe(context.Background()) }()
+	scope := SonarScope{Key: ProjectMark(a.Cwd), Name: "demo", Folder: a.Cwd}
+	go func() { done <- a.SonarServe(context.Background(), scope) }()
 	var info SonarServerInfo
 	for i := 0; i < 100; i++ {
-		if cur, ok := a.readServerInfo(); ok && serverAlive(cur.Port) {
+		if cur, ok := a.readServerInfo(scope.Key); ok && serverIs(cur.Port, scope.Key) {
 			info = cur
 			break
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
 	if info.Port == 0 || info.PID != os.Getpid() {
-		t.Fatalf("server.json has {pid, port}: %+v", info)
+		t.Fatalf("the file of the server says where it listens: %+v", info)
 	}
-	raw := string(mustRead(t, a.sonarInfoPath()))
+	raw := string(mustRead(t, a.sonarInfoPath(scope.Key)))
 	secret := strings.TrimSpace(string(mustRead(t, filepath.Join(a.sonarPortfolioDir(), "secret"))))
-	if strings.Contains(raw, secret) || strings.Count(raw, ":") != 2 {
-		t.Errorf("server.json carries no secret: %s", raw)
+	var fields map[string]any
+	if err := json.Unmarshal([]byte(raw), &fields); err != nil || strings.Contains(raw, secret) || len(fields) != 4 {
+		t.Errorf("the file holds {pid, port, name, folder} and no secret: %s", raw)
 	}
 	// reachable by loopback, not by any other address of this machine
 	addrs, _ := net.InterfaceAddrs()
@@ -614,8 +616,8 @@ func TestDaemonBindsLoopbackWritesNoSecretAndStops(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("the server did not close")
 	}
-	if _, ok := a.readServerInfo(); ok {
-		t.Error("server.json is removed when it closes")
+	if _, ok := a.readServerInfo(scope.Key); ok {
+		t.Error("its file is removed when it closes")
 	}
 }
 

@@ -196,6 +196,30 @@ func (s *SonarServer) mapAct(q actRequest) (req ports.OperationRequest, cleanup 
 		if about := q.text("about"); about != "" {
 			args["about"] = about
 		}
+	case OpNotesAdd:
+		topic, text := strings.TrimSpace(q.text("topic")), q.text("text")
+		if topic == "" || strings.TrimSpace(text) == "" {
+			return req, cleanup, "the topic and the note are needed"
+		}
+		name, err := tempText(text)
+		if err != nil {
+			return req, cleanup, "the note could not be staged"
+		}
+		cleanup = func() { _ = os.Remove(name) }
+		args["topic"], args["file"] = topic, name
+		for _, k := range []string{"doc", "ref"} {
+			if v := strings.TrimSpace(q.text(k)); v != "" {
+				args[k] = v
+			}
+		}
+		req.ConfirmedByHuman = false // the notebook is the person's own: no authority to confirm
+	case OpNotesLink:
+		topic, entry, idea := q.text("topic"), q.text("entry"), q.text("idea")
+		if topic == "" || entry == "" || idea == "" {
+			return req, cleanup, "topic, entry and idea are needed"
+		}
+		args["topic"], args["entry"], args["idea"] = topic, entry, idea
+		req.ConfirmedByHuman = false
 	case OpPendingAnswer:
 		ref, answer := q.text("ref"), q.text("answer")
 		if ref == "" || answer == "" {

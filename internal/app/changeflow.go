@@ -115,6 +115,11 @@ func (a *App) human(ctx context.Context, b ports.Bootstrap, op string, args map[
 		return res, &core.Error{Code: core.ExitConflict, Unmodified: true, What: "The Bootstrap refused " + op + ".",
 			Why: strings.TrimSpace(dry.Stdout + "\n" + dry.Stderr)}
 	}
+	if alreadyDone(dry.Stdout) { // an act already done asks nothing: running it again is a success that changes nothing
+		res.Output = strings.TrimSpace(previewOf(dry.Stdout))
+		res.Applied = true
+		return res, nil
+	}
 	a.Report.Info("%s", previewOf(dry.Stdout))
 	ok, err := a.confirm(question, false)
 	if err != nil {
@@ -135,11 +140,23 @@ func (a *App) human(ctx context.Context, b ports.Bootstrap, op string, args map[
 	return res, nil
 }
 
+// alreadyDoneMark is the line the Bootstrap ends the dry run of an act with when it is already done.
+const alreadyDoneMark = "(already done; nothing to write)"
+
+func alreadyDone(dry string) bool {
+	for _, l := range strings.Split(dry, "\n") {
+		if strings.TrimSpace(l) == alreadyDoneMark {
+			return true
+		}
+	}
+	return false
+}
+
 // previewOf is what a dry run says it would do, without the line that tells a script how to apply it.
 func previewOf(dry string) string {
 	var keep []string
 	for _, l := range strings.Split(strings.TrimRight(dry, "\n"), "\n") {
-		if !strings.HasPrefix(l, "(nothing written") {
+		if !strings.HasPrefix(l, "(nothing written") && strings.TrimSpace(l) != alreadyDoneMark {
 			keep = append(keep, l)
 		}
 	}

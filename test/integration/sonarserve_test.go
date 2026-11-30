@@ -3,7 +3,9 @@ package integration
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -312,5 +314,65 @@ func TestSonarServerSendsAnInputAboutARef(t *testing.T) {
 	}
 	if !strings.Contains(found, "EPIC-001") || !(strings.Contains(found, "About:") || strings.Contains(found, "Sobre:")) {
 		t.Errorf("the IDEA says what it is about:\n%s", found)
+	}
+}
+
+// Several projects at once, end to end with the real Bootstrap: the chat's link (gtt-link.sh, Python) is only that of
+// the running server that says it holds that project, so the mark Go computes and the one Python computes are one.
+func TestTheChatLinkIsTheOneOfTheRunningSonarOfThatProject(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join(pristine, ".gtt", "scripts", "gtt_link.py"))
+	if err != nil || !strings.Contains(string(data), "def project_id") {
+		t.Skip("this Bootstrap does not give links per project")
+	}
+	one, two := demoProject(t), demoProject(t)
+	home := filepath.Join(t.TempDir(), "gtt-home")
+	t.Setenv("GTT_HOME", home)
+	t.Setenv("GTT_SONAR_NO_WATCH", "1")
+	link := func(proj string) string {
+		cmd := exec.Command("bash", ".gtt/scripts/gtt-link.sh", "STORY-001")
+		cmd.Dir = proj
+		out, _ := cmd.CombinedOutput()
+		return string(out)
+	}
+	if got := link(one); strings.Contains(got, "http://") || strings.Contains(got, "file://") || !strings.Contains(got, "gtt sonar") {
+		t.Fatalf("with no Sonar running there is no link, only how to raise it: %s", got)
+	}
+	ports := map[string]string{}
+	for _, proj := range []string{one, two} {
+		a, _, err := compose.Wire(compose.Streams{In: strings.NewReader(""), Out: io.Discard, Err: io.Discard})(cli.Options{Dir: proj})
+		if err != nil {
+			t.Fatal(err)
+		}
+		scope := app.SonarScope{Key: app.ProjectMark(proj), Name: filepath.Base(proj), Folder: proj}
+		done := make(chan error, 1)
+		go func() { done <- a.SonarServe(context.Background(), scope) }()
+		t.Cleanup(func() {
+			_, _ = a.SonarStop(context.Background(), true)
+			select {
+			case <-done:
+			case <-time.After(10 * time.Second):
+				t.Error("the server did not close")
+			}
+		})
+		info := filepath.Join(home, "sonar", "servers", scope.Key+".json")
+		for i := 0; i < 500; i++ {
+			if _, err := os.Stat(info); err == nil {
+				break
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		res, err := a.SonarOpen(context.Background(), app.SonarOpenOptions{NoOpen: true})
+		if err != nil || res.Port == 0 {
+			t.Fatalf("gtt sonar finds the server of its project: %+v %v", res, err)
+		}
+		ports[proj] = fmt.Sprintf("http://127.0.0.1:%d/", res.Port)
+	}
+	if ports[one] == ports[two] {
+		t.Fatalf("two projects, two addresses: %v", ports)
+	}
+	for _, proj := range []string{one, two} {
+		if got := link(proj); !strings.HasPrefix(got, "STORY-001  "+ports[proj]+"#/view=plan&q=STORY-001") {
+			t.Errorf("the link of a project is its own server's: want %s, got %s", ports[proj], got)
+		}
 	}
 }

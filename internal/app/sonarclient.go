@@ -12,47 +12,17 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
 
 	"github.com/GTT-Community/gtt-cli/internal/core"
 	"github.com/GTT-Community/gtt-cli/internal/ports"
 )
 
-// The two halves around the server: the daemon (`gtt sonar serve-daemon`, started detached by `gtt sonar`) and the
-// client (`gtt sonar`, `gtt sonar stop`), who talk through ~/.gtt/sonar/server.json ({pid, port}, no secret) and
-// the admin routes, which need the secret.
-
-// SonarServerInfo is ~/.gtt/sonar/server.json: where the server listens. It holds no secret.
-type SonarServerInfo struct {
-	PID  int `json:"pid"`
-	Port int `json:"port"`
-}
-
-func (a *App) sonarInfoPath() string { return filepath.Join(a.sonarPortfolioDir(), "server.json") }
-
-func (a *App) readServerInfo() (SonarServerInfo, bool) {
-	var info SonarServerInfo
-	data, err := os.ReadFile(a.sonarInfoPath())
-	if err != nil || json.Unmarshal(data, &info) != nil || info.Port == 0 {
-		return info, false
-	}
-	return info, true
-}
+// The two halves around a server: the daemon (`gtt sonar serve-daemon`, started detached by `gtt sonar`) and the
+// client (`gtt sonar`, `gtt sonar stop`), who talk through the file the daemon of each scope leaves (sonarscope.go)
+// and the admin routes, which need the secret.
 
 var sonarHTTP = &http.Client{Timeout: 20 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-
-// serverAlive asks the port whether a Sonar server answers there.
-func serverAlive(port int) bool {
-	c := &http.Client{Timeout: time.Second}
-	resp, err := c.Get(fmt.Sprintf("http://127.0.0.1:%d/_ping", port))
-	if err != nil {
-		return false
-	}
-	defer resp.Body.Close()
-	body, _ := io.ReadAll(io.LimitReader(resp.Body, 256))
-	return resp.StatusCode == 200 && strings.Contains(string(body), `"sonar"`)
-}
 
 // keepWatchers makes sure each open repo has its watcher: the Bootstrap's own `gtt-sonar.sh watch`, which
 // does nothing when one already runs. It is quiet and never fails the server.
@@ -73,19 +43,29 @@ func (a *App) keepWatchers(paths []string) {
 	}
 }
 
-// SonarServe is the daemon: it listens on 127.0.0.1, writes {pid, port}, keeps the watchers, and closes
-// after 8 hours without use or when told to. It returns when the server is closed.
-func (a *App) SonarServe(ctx context.Context) error {
+// SonarServe is the daemon of one scope: it listens on 127.0.0.1, says where, keeps the watchers, and closes
+// after 8 hours without use or when told to. It returns when the server is closed, or at once when the scope
+// already has one.
+func (a *App) SonarServe(ctx context.Context, scope SonarScope) error {
+	if !ValidSonarKey(scope.Key) {
+		return &core.Error{Code: core.ExitUsage, What: "serve-daemon needs the key of its scope: it is started by `gtt sonar`."}
+	}
 	dir := a.sonarPortfolioDir()
 	secret, err := LoadSonarSecret(dir)
 	if err != nil {
 		return &core.Error{Code: core.ExitFailure, What: "The Sonar secret could not be read or created in " + dir, Why: err.Error()}
 	}
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err := os.MkdirAll(a.sonarServersDir(), 0o700); err != nil {
+		return err
+	}
+	if cur, ok := a.readServerInfo(scope.Key); ok && serverIs(cur.Port, scope.Key) {
+		return nil // two `gtt sonar` at once: the first server is the one
+	}
+	ln, err := a.sonarListen(scope.Key)
 	if err != nil {
 		return err
 	}
-	srv := &SonarServer{App: a, Dir: dir, Secret: secret}
+	srv := &SonarServer{App: a, Dir: dir, Secret: secret, Key: scope.Key}
 	srv.SetPort(ln.Addr().(*net.TCPAddr).Port)
 	srv.touch()
 	hs := &http.Server{Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 2 * time.Minute, MaxHeaderBytes: 16 << 10}
@@ -102,13 +82,13 @@ func (a *App) SonarServe(ctx context.Context) error {
 		}
 	}
 	srv.Stop = stop
-	info, _ := json.Marshal(SonarServerInfo{PID: os.Getpid(), Port: srv.port})
-	if err := os.WriteFile(a.sonarInfoPath(), append(info, '\n'), 0o600); err != nil {
+	info, _ := json.Marshal(SonarServerInfo{PID: os.Getpid(), Port: srv.port, Name: scope.Name, Folder: scope.Folder})
+	if err := os.WriteFile(a.sonarInfoPath(scope.Key), append(info, '\n'), 0o600); err != nil {
 		return err
 	}
 	defer func() {
-		if cur, ok := a.readServerInfo(); ok && cur.PID == os.Getpid() {
-			_ = os.Remove(a.sonarInfoPath())
+		if cur, ok := a.readServerInfo(scope.Key); ok && cur.PID == os.Getpid() {
+			_ = os.Remove(a.sonarInfoPath(scope.Key))
 		}
 	}()
 	go func() {
@@ -170,7 +150,7 @@ func (a *App) sonarServePaths(ctx context.Context, all bool) ([]string, error) {
 	return a.FindProjects(a.Cwd), nil
 }
 
-// SonarOpen starts the server (or finds the one that runs), tells it which repos to show, and opens the
+// SonarOpen starts the server of this scope (or finds it running), tells it which repos to show, and opens the
 // browser with a one-time code that the page exchanges for the human's cookie.
 func (a *App) SonarOpen(ctx context.Context, o SonarOpenOptions) (SonarResult, error) {
 	res := SonarResult{Schema: core.OutputSchema}
@@ -187,9 +167,11 @@ func (a *App) SonarOpen(ctx context.Context, o SonarOpenOptions) (SonarResult, e
 	if err != nil {
 		return res, &core.Error{Code: core.ExitFailure, What: "The Sonar secret could not be read or created in " + dir, Why: err.Error(), Unmodified: true}
 	}
-	info, ok := a.readServerInfo()
-	if !ok || !serverAlive(info.Port) {
-		if info, err = a.startServer(); err != nil {
+	shared := a.closeSharedServer(secret)
+	scope := a.sonarScopeHere(ctx, o.All)
+	info, ok := a.readServerInfo(scope.Key)
+	if !ok || !serverIs(info.Port, scope.Key) {
+		if info, err = a.startServer(scope); err != nil {
 			return res, err
 		}
 	}
@@ -207,8 +189,11 @@ func (a *App) SonarOpen(ctx context.Context, o SonarOpenOptions) (SonarResult, e
 	}
 	target := (&url.URL{Scheme: "http", Host: fmt.Sprintf("127.0.0.1:%d", info.Port), Path: "/enter",
 		RawQuery: url.Values{"code": {MintSonarCode(secret, time.Now())}, "view": {view}}.Encode()}).String()
-	res.Supported, res.Served, res.Port, res.Notes = true, true, info.Port, notes
-	res.Message = fmt.Sprintf("Sonar is served at http://127.0.0.1:%d (it closes after 8 hours without use; close it now with: gtt sonar stop).", info.Port)
+	if shared {
+		notes = append(notes, "The shared server of an earlier gtt was closed: each project now has its own Sonar, on its own port.")
+	}
+	res.Supported, res.Served, res.Port, res.Name, res.Notes = true, true, info.Port, scope.Name, notes
+	res.Message = fmt.Sprintf("Sonar · %s is served at http://127.0.0.1:%d/ (running: gtt sonar status · close this one: gtt sonar stop; it closes by itself after 8 hours without use).", scope.Name, info.Port)
 	if o.NoOpen {
 		res.URL = target // valid 60 seconds, once
 		return res, nil
@@ -219,8 +204,8 @@ func (a *App) SonarOpen(ctx context.Context, o SonarOpenOptions) (SonarResult, e
 	return res, nil
 }
 
-// startServer re-executes this binary in the background as the daemon and waits until it answers.
-func (a *App) startServer() (SonarServerInfo, error) {
+// startServer re-executes this binary in the background as the daemon of the scope and waits until it answers.
+func (a *App) startServer(scope SonarScope) (SonarServerInfo, error) {
 	var info SonarServerInfo
 	if a.Spawner == nil {
 		return info, &core.Error{Code: core.ExitUnavailable, Unmodified: true, What: "This gtt cannot start the Sonar server here.", Next: "Use: gtt sonar --static"}
@@ -229,12 +214,13 @@ func (a *App) startServer() (SonarServerInfo, error) {
 	if err != nil {
 		return info, err
 	}
-	_ = os.Remove(a.sonarInfoPath())
-	if _, err := a.Spawner.Start(ports.Command{Path: exe, Args: []string{"sonar", "serve-daemon"}, Env: []string{"GTT_HOME=" + a.Home}}); err != nil {
+	_ = os.Remove(a.sonarInfoPath(scope.Key))
+	args := []string{"sonar", "serve-daemon", "--key", scope.Key, "--name", scope.Name, "--folder", scope.Folder}
+	if _, err := a.Spawner.Start(ports.Command{Path: exe, Args: args, Env: []string{"GTT_HOME=" + a.Home}}); err != nil {
 		return info, &core.Error{Code: core.ExitFailure, Unmodified: true, What: "The Sonar server could not be started.", Why: err.Error(), Next: "Use: gtt sonar --static"}
 	}
 	for i := 0; i < 200; i++ {
-		if cur, ok := a.readServerInfo(); ok && serverAlive(cur.Port) {
+		if cur, ok := a.readServerInfo(scope.Key); ok && serverIs(cur.Port, scope.Key) {
 			return cur, nil
 		}
 		time.Sleep(50 * time.Millisecond)
@@ -265,29 +251,6 @@ func adminCall(port int, secret []byte, path string, body any) ([]string, error)
 		return nil, fmt.Errorf("HTTP %d %s", resp.StatusCode, out.Error)
 	}
 	return out.Notes, nil
-}
-
-// SonarStop closes the server that runs, if any.
-func (a *App) SonarStop(_ context.Context) (SonarResult, error) {
-	res := SonarResult{Schema: core.OutputSchema}
-	info, ok := a.readServerInfo()
-	if !ok || !serverAlive(info.Port) {
-		_ = os.Remove(a.sonarInfoPath())
-		res.Message = "No Sonar server is running."
-		return res, nil
-	}
-	secret, err := LoadSonarSecret(a.sonarPortfolioDir())
-	if err != nil {
-		return res, err
-	}
-	if _, err := adminCall(info.Port, secret, "/_admin/stop", map[string]any{}); err != nil {
-		return res, &core.Error{Code: core.ExitFailure, What: "The Sonar server did not close.", Why: err.Error()}
-	}
-	for i := 0; i < 60 && serverAlive(info.Port); i++ {
-		time.Sleep(50 * time.Millisecond)
-	}
-	res.Message = "The Sonar server is closed."
-	return res, nil
 }
 
 // idleExpired: 8 hours without use. Polling the snapshot is not use: a forgotten tab must not keep the server alive.

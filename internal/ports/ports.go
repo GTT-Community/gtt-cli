@@ -97,7 +97,9 @@ type Operation struct {
 	Args           []OperationArg `json:"args"`
 	Mutates        bool           `json:"mutates"`
 	HumanAuthority bool           `json:"human_authority"`
-	Outputs        struct {
+	// Attach: the Bootstrap can run this operation on the person's own terminal, for one whose steps ask them.
+	Attach  bool `json:"attach"`
+	Outputs struct {
 		Format   string `json:"format"`
 		Contract string `json:"contract"`
 	} `json:"outputs"`
@@ -121,6 +123,9 @@ type OperationRequest struct {
 	Apply bool
 	// ConfirmedByHuman must be set only after the human actually confirmed.
 	ConfirmedByHuman bool
+	// Attach runs it on the person's terminal: its questions are seen and answered there and nothing is captured, so
+	// the result carries the exit code only. Only for an operation that declares it, with a person at a terminal.
+	Attach bool
 }
 
 // OperationResult is the envelope the Bootstrap returns.

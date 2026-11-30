@@ -59,6 +59,11 @@ type Runtime struct {
 func (r *Runtime) Root() string { return r.root }
 
 func (r *Runtime) call(ctx context.Context, args ...string) (ports.Result, error) {
+	return r.invoke(ctx, false, args...)
+}
+
+// invoke runs the contract entry point; attached, on the terminal of the person instead of capturing what it says.
+func (r *Runtime) invoke(ctx context.Context, attached bool, args ...string) (ports.Result, error) {
 	bash, err := r.runner.LookPath("bash")
 	if err != nil {
 		return ports.Result{}, &core.Error{Code: core.ExitUnavailable, What: "bash is not available.",
@@ -73,7 +78,7 @@ func (r *Runtime) call(ctx context.Context, args ...string) (ports.Result, error
 	// GTT_BASH tells the Bootstrap which bash the CLI resolved, so that its
 	// own scripts run the same one (on Windows, Git Bash rather than WSL's).
 	res, err := r.runner.Run(ctx, ports.Command{Path: bash, Args: append([]string{entryPoint}, args...), Dir: r.root,
-		Env: []string{"PYTHONDONTWRITEBYTECODE=1", "GTT_BASH=" + bash}})
+		Env: []string{"PYTHONDONTWRITEBYTECODE=1", "GTT_BASH=" + bash}, Interactive: attached})
 	if err != nil {
 		return res, &core.Error{Code: core.ExitUnavailable, What: "Could not run the GTT Bootstrap contract.", Err: err, Why: err.Error()}
 	}
@@ -254,8 +259,13 @@ func (r *Runtime) Execute(ctx context.Context, req ports.OperationRequest) (port
 	if op.HumanAuthority {
 		args = append(args, "confirmed_by_human=true")
 	}
-	args = append(args, "--envelope")
-	res, err := r.call(ctx, args...)
+	attach := req.Attach && op.Attach
+	if attach {
+		args = append(args, "--attach")
+	} else {
+		args = append(args, "--envelope")
+	}
+	res, err := r.invoke(ctx, attach, args...)
 	if err != nil {
 		return ports.OperationResult{}, err
 	}
@@ -266,6 +276,9 @@ func (r *Runtime) Execute(ctx context.Context, req ports.OperationRequest) (port
 	case contractHuman:
 		return ports.OperationResult{}, &core.Error{Code: core.ExitCancelled, Unmodified: true,
 			What: fmt.Sprintf("%q needs a human decision.", req.Operation), Why: strings.TrimSpace(string(res.Stderr))}
+	}
+	if attach { // everything it said is already on the person's screen
+		return ports.OperationResult{Operation: req.Operation, ExitCode: res.ExitCode, Applied: res.ExitCode == 0}, nil
 	}
 	var env struct {
 		ExitCode int    `json:"exit_code"`

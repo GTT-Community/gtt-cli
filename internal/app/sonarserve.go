@@ -48,7 +48,8 @@ const (
 // SonarServer is the HTTP side. It is built by SonarServe (the daemon) and by the tests, which inject the clock.
 type SonarServer struct {
 	App    *App
-	Dir    string // ~/.gtt/sonar: the secret, server.json, the rendered pages
+	Dir    string // ~/.gtt/sonar: the secret, the servers that run, the rendered pages
+	Key    string // the scope this server is for (sonarscope.go); empty in a test server
 	Secret []byte
 	Now    func() time.Time
 	// Render draws the page from the snapshot files; nil uses the Bootstrap (sonar.render, or its script).
@@ -293,8 +294,13 @@ func (s *SonarServer) serve(w http.ResponseWriter, r *http.Request) {
 func (s *SonarServer) get(w http.ResponseWriter, r *http.Request) {
 	switch p := r.URL.Path; {
 	case p == "/_ping":
+		// What it is and which projects it holds, as marks: a link is only given for a project a server says it holds.
+		said := sonarPing{GTT: "sonar", Key: s.Key, Projects: []string{}}
+		for _, repo := range s.paths() {
+			said.Projects = append(said.Projects, ProjectMark(repo))
+		}
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"gtt":"sonar"}`))
+		_ = json.NewEncoder(w).Encode(said)
 	case p == "/enter":
 		s.touch()
 		s.enter(w, r)
@@ -352,8 +358,8 @@ func supportsServe(ctx context.Context, b ports.Bootstrap) bool {
 		return false
 	}
 	for _, op := range append([]string{"sonar.snapshot"}, doorOps[DoorSonar]...) {
-		if op == OpConsultSet {
-			continue // optional: a Bootstrap without it serves the page as before, and the page says the thread is registered from the terminal
+		if optionalOps[op] {
+			continue // a Bootstrap without it serves the page as before
 		}
 		if !supports(ctx, b, op) {
 			return false
@@ -552,7 +558,8 @@ func (s *SonarServer) snapshotAPI(w http.ResponseWriter, r *http.Request) {
 
 var cspMeta = regexp.MustCompile(`<meta[^>]+http-equiv="Content-Security-Policy"[^>]+content="([^"]*)"`)
 
-func (s *SonarServer) serveDir() string { return filepath.Join(s.Dir, "serve") }
+// serveDir is this server's own: several run at once and each draws its pages without touching another's.
+func (s *SonarServer) serveDir() string { return filepath.Join(s.Dir, "serve", s.Key) }
 
 // page serves the page: with the human's cookie it is the served one (forms, live); without it, the static
 // one (read only, commands to copy).

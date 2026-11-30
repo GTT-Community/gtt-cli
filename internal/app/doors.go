@@ -19,6 +19,8 @@ const (
 	OpPendingAnswer = "pending.answer"
 	OpSonarPrefs    = "sonar.prefs"
 	OpConsultSet    = "consult.set" // the person's own thread in Claude web: registered once from the page (no human authority: it is their state)
+	OpNotesAdd      = "notes.add"   // the person's own notebook (gtt-domain/notes/): it has no authority and starts nothing
+	OpNotesLink     = "notes.link"  // writes in a note the idea it became; the idea itself is made by inbox.add
 )
 
 // Operations the MCP door reads: three declared operations that change nothing.
@@ -71,9 +73,13 @@ func mcpToolAllows(tool, op string) bool {
 // doorOps is the closed list per door. The Sonar server writes only what the human could write by hand,
 // through the operation the CLI would run; it never ratifies.
 var doorOps = map[string][]string{
-	DoorSonar: {OpBacklogSet, OpInboxAdd, OpPendingAnswer, OpSonarPrefs, OpConsultSet},
+	DoorSonar: {OpBacklogSet, OpInboxAdd, OpPendingAnswer, OpSonarPrefs, OpConsultSet, OpNotesAdd, OpNotesLink},
 	DoorMCP:   {OpSonarSnapshot, OpFindingsList, OpCodeMap}, // the union of mcpToolOps; a test keeps them equal
 }
+
+// optionalOps are the operations of a door that a Bootstrap may lack and still be served: what they bring is
+// missing from the page, and everything else works as before.
+var optionalOps = map[string]bool{OpConsultSet: true, OpNotesAdd: true, OpNotesLink: true}
 
 // DoorOperations lists what a door may reach (a copy).
 func DoorOperations(door string) []string {

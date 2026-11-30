@@ -20,10 +20,12 @@ func sonarCmd(e *env) *cobra.Command {
 		Use:   "sonar [folder]",
 		Short: "See what is being done and what comes next, and fill in what is missing, in one page",
 		Long: "gtt sonar starts (or reuses) a local server on 127.0.0.1, separate from this terminal, and opens the page of this repo.\n" +
+			"Each project has its own server on its own port (the same one every time when it is free): work on several at once,\n" +
+			"one tab for each. gtt sonar status lists them; gtt sonar stop closes this project's one, --all every one.\n" +
 			"In the page you can fill a story or a proposed Epic, answer a question, write an idea or an input: only what you could\n" +
 			"write by hand, through the same operations. Approving, promoting, running, undoing and freezing stay here, as commands.\n" +
 			"The page opens with a one-time code (60 seconds) that becomes your cookie; without it the page is read only.\n" +
-			"The server keeps the repo's watcher alive and closes after 8 hours without use (or: gtt sonar stop).\n" +
+			"A server keeps the repo's watcher alive and closes after 8 hours without use (or: gtt sonar stop).\n" +
 			"A repo whose Bootstrap is older than 1.24 is shown read only, and the page says which release it needs.\n\n" +
 			"gtt sonar --static the file of today: read only, no server, every act is a command to copy and run here.\n\n" +
 			"Inside a project it shows that project. In a folder that holds projects (gtt sonar ~/dev) it finds every GTT project\n" +
@@ -96,7 +98,7 @@ func sonarCmd(e *env) *cobra.Command {
 	cmd.Flags().BoolVar(&log, "log", false, "open the page on the latest activity")
 	cmd.Flags().BoolVar(&noOpen, "no-open", false, "generate the page and print its path without opening a browser")
 	addResolveFlags(cmd, &ro)
-	cmd.AddCommand(sonarAddCmd(e), sonarListCmd(e), sonarRemoveCmd(e), sonarStopCmd(e), sonarDaemonCmd(e))
+	cmd.AddCommand(sonarAddCmd(e), sonarListCmd(e), sonarRemoveCmd(e), sonarStatusCmd(e), sonarStopCmd(e), sonarDaemonCmd(e))
 	return cmd
 }
 
@@ -232,26 +234,54 @@ func renderIdea(p output.Printer, r app.IdeaResult) {
 }
 
 func sonarStopCmd(e *env) *cobra.Command {
-	return &cobra.Command{
+	var all bool
+	c := &cobra.Command{
 		Use:   "stop",
-		Short: "Close the Sonar server (it also closes after 8 hours without use)",
+		Short: "Close the Sonar of this project; --all closes every one (each also closes after 8 hours without use)",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			res, err := e.app.SonarStop(cmd.Context())
+			res, err := e.app.SonarStop(cmd.Context(), all)
 			return e.emit(res, err, func(p output.Printer) { p.Line("%s", res.Message) })
+		},
+	}
+	c.Flags().BoolVar(&all, "all", false, "close every Sonar server that runs, whatever its project")
+	return c
+}
+
+func sonarStatusCmd(e *env) *cobra.Command {
+	return &cobra.Command{
+		Use:   "status",
+		Short: "Which projects have their Sonar running, and the address of each",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			res, err := e.app.SonarStatusAll(cmd.Context())
+			return e.emit(res, err, func(p output.Printer) {
+				if len(res.Servers) == 0 {
+					p.Line("No Sonar server is running. Raise one with: gtt sonar (inside a project)")
+					return
+				}
+				for _, s := range res.Servers {
+					p.Line("%-22s %s  %s", s.Name, s.URL, s.Folder)
+				}
+			})
 		},
 	}
 }
 
 // sonarDaemonCmd is the server itself: `gtt sonar` starts it detached from the terminal. Not for typing.
 func sonarDaemonCmd(e *env) *cobra.Command {
-	return &cobra.Command{
+	var scope app.SonarScope
+	c := &cobra.Command{
 		Use:    "serve-daemon",
 		Short:  "The Sonar server process (started by gtt sonar)",
 		Hidden: true,
 		Args:   cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			return e.app.SonarServe(cmd.Context())
+			return e.app.SonarServe(cmd.Context(), scope)
 		},
 	}
+	c.Flags().StringVar(&scope.Key, "key", "", "the key of the scope")
+	c.Flags().StringVar(&scope.Name, "name", "", "what a person reads")
+	c.Flags().StringVar(&scope.Folder, "folder", "", "the project or folder")
+	return c
 }

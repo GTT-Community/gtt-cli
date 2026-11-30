@@ -168,6 +168,13 @@ func (a *App) RunReview(ctx context.Context, ref string) (RunCheck, error) {
 	return res, nil
 }
 
+// onTerminal: there is a keyboard to hand over. Answers given through another input (a caller's own prompter) have
+// none, and there the output of the steps is captured and returned as before.
+func (a *App) onTerminal() bool {
+	k, ok := a.Prompt.(interface{ OnTerminal() bool })
+	return ok && k.OnTerminal()
+}
+
 // RunExecute is the human's act. It shows the steps, asks once when the run
 // changes something (never pre-answered: there is no --yes here), and
 // executes through run.execute with confirmed_by_human. A run that changes
@@ -220,14 +227,28 @@ func (a *App) RunExecute(ctx context.Context, ref string) (RunResult, error) {
 	if err != nil {
 		return res, err
 	}
-	out, err := p.B.Execute(ctx, ports.OperationRequest{Operation: "run.execute", Args: map[string]string{"run": strconv.Itoa(item.Number)}, Apply: true, ConfirmedByHuman: true})
+	// A run that changes something may hold acts that ask the person again (`gtt promote`, `gtt approve`): it runs on
+	// their terminal, so that each question is seen when it is asked and their answer reaches it.
+	req := ports.OperationRequest{Operation: "run.execute", Args: map[string]string{"run": strconv.Itoa(item.Number)}, Apply: true, ConfirmedByHuman: true}
+	if item.Changes != "none" && a.onTerminal() {
+		if ops, oerr := p.B.Operations(ctx); oerr == nil && ops["run.execute"].Attach {
+			req.Attach = true
+		} else {
+			a.Report.Info("This Bootstrap runs the steps without your keyboard: a step that asks you again cannot be answered. Update it (gtt update), or run each act by itself.\n")
+		}
+	}
+	out, err := p.B.Execute(ctx, req)
 	if err != nil {
 		return res, err
 	}
 	res.Output = strings.TrimSpace(out.Stdout + "\n" + out.Stderr)
 	a.log(p.Root, "run", outcome(out.OK()), map[string]any{"run": item.ID})
 	if !out.OK() {
-		return res, &core.Error{Code: core.ExitFailure, What: item.ID + " stopped; it stays pending so it can be run again once fixed.", Why: res.Output}
+		why := res.Output
+		if req.Attach {
+			why = "The step that stopped, and why, are above. Running it again skips the acts already done."
+		}
+		return res, &core.Error{Code: core.ExitFailure, What: item.ID + " stopped; it stays pending so it can be run again once fixed.", Why: why}
 	}
 	res.Applied = true
 	return res, nil

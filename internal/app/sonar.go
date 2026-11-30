@@ -38,6 +38,7 @@ type SonarResult struct {
 	Repos     []SonarRepo `json:"repos,omitempty"`
 	// Served: `gtt sonar` started or found the server. URL is the address with the one-time code (only with --no-open).
 	Served bool     `json:"served,omitempty"`
+	Name   string   `json:"name,omitempty"` // the project (or folder) this server is for
 	Port   int      `json:"port,omitempty"`
 	URL    string   `json:"url,omitempty"`
 	Notes  []string `json:"notes,omitempty"` // repos shown read only, and the release each one needs
