@@ -248,16 +248,14 @@ func (s *SonarServer) admin(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		s.Register(body.Repos)
-		s.App.keepWatchers(s.paths())
-		set := s.snapshots(context.Background())
-		var notes []string
-		for _, rs := range set.repos {
-			if rs.note != "" {
-				notes = append(notes, rs.note)
-			}
-		}
+		paths := s.paths()
+		s.App.keepWatchers(paths)
+		notes := s.notes(r.Context())
+		// `gtt sonar` waits for this answer a limited time and reading a large project can take longer: answer now and
+		// read ahead; the page that opens next joins that read.
+		go s.snapshots(context.Background())
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{"ok": true, "notes": notes, "repos": len(set.repos)})
+		_ = json.NewEncoder(w).Encode(map[string]any{"ok": true, "notes": notes, "repos": len(paths)})
 	case "/_admin/stop":
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"ok":true}`))

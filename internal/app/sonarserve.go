@@ -38,6 +38,8 @@ const (
 	sonarIdleLimit = 8 * time.Hour
 	sonarMaxBody   = 64 << 10
 	sonarSnapTTL   = 2 * time.Second
+	// sonarReadLimit bounds one shared read of the repos: as long as the server gives an answer to be written.
+	sonarReadLimit = 2 * time.Minute
 	// SonarServeNeeds is the Bootstrap release that brings sonar.serve.v1, as the page and the CLI say it.
 	SonarServeNeeds = "1.24"
 	serveCapability = "sonar.serve.v1"
@@ -60,9 +62,11 @@ type SonarServer struct {
 	used    map[string]time.Time
 	lastUse time.Time
 	cache   *snapSet
+	gen     uint64 // moves when what is cached stops being true (an act, another repo)
 	pages   map[bool]*pageCache
 	viewer  viewerPkg
 	actMu   sync.Mutex
+	readMu  sync.Mutex // one read of the repos at a time; the others wait for it and share it
 }
 
 type pageCache struct {
@@ -115,7 +119,7 @@ func (s *SonarServer) Register(paths []string) {
 			s.repos = append(s.repos, p)
 		}
 	}
-	s.cache = nil
+	s.cache, s.gen = nil, s.gen+1
 }
 
 // ---------------------------------------------------------------------------------------- secret and codes
@@ -364,16 +368,34 @@ func (s *SonarServer) paths() []string {
 	return append([]string(nil), s.repos...)
 }
 
-// snapshots reads every repo with its own Bootstrap, at most once every 2 seconds, and shares the answer.
-func (s *SonarServer) snapshots(ctx context.Context) *snapSet {
+// freshSnapshots is the copy that was read less than 2 seconds ago, or nil.
+func (s *SonarServer) freshSnapshots() *snapSet {
 	s.mu.Lock()
+	defer s.mu.Unlock()
 	if c := s.cache; c != nil && s.now().Sub(c.at) < sonarSnapTTL {
-		s.mu.Unlock()
 		return c
 	}
+	return nil
+}
+
+// snapshots reads every repo with its own Bootstrap, at most once every 2 seconds, and shares the answer. A large
+// project takes long to read: requests that arrive together wait for one read, which none of them can cancel (a
+// closed tab must not leave the others with an unreadable project), and the copy is fresh from when the read ended.
+func (s *SonarServer) snapshots(ctx context.Context) *snapSet {
+	if c := s.freshSnapshots(); c != nil {
+		return c
+	}
+	s.readMu.Lock()
+	defer s.readMu.Unlock()
+	if c := s.freshSnapshots(); c != nil { // another request read it while this one waited
+		return c
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), sonarReadLimit)
+	defer cancel()
+	s.mu.Lock()
+	gen, paths := s.gen, append([]string(nil), s.repos...)
 	s.mu.Unlock()
-	paths := s.paths()
-	set := &snapSet{at: s.now(), repos: make([]*repoState, len(paths))}
+	set := &snapSet{repos: make([]*repoState, len(paths))}
 	var wg sync.WaitGroup
 	for i, p := range paths {
 		wg.Add(1)
@@ -383,6 +405,7 @@ func (s *SonarServer) snapshots(ctx context.Context) *snapSet {
 		}(i, p)
 	}
 	wg.Wait()
+	set.at = s.now()
 	var entries []json.RawMessage
 	var sums bytes.Buffer
 	for _, rs := range set.repos {
@@ -396,8 +419,8 @@ func (s *SonarServer) snapshots(ctx context.Context) *snapSet {
 	set.payload, _ = json.Marshal(map[string]any{"schema": "sonar.page.v1", "generated_at": set.at.UTC().Format("2006-01-02T15:04:05Z"),
 		"repos": entries, "mode": "served"})
 	s.mu.Lock()
-	// An act (or Register) that happened while reading wins: the cache stays empty, the next read is fresh.
-	if s.cache == nil && len(s.repos) == len(paths) {
+	// An act (or Register) that happened while reading wins: what was read before it is not kept.
+	if s.gen == gen {
 		s.cache = set
 	}
 	s.mu.Unlock()
@@ -477,7 +500,7 @@ func (s *SonarServer) read(ctx context.Context, path string, withDocs bool) *rep
 		rs.snapRoot, _ = repo["path"].(string)
 	}
 	if !rs.serve {
-		rs.note = fmt.Sprintf("%s: read only. Its Bootstrap %s has no %s (needs %s or newer): run `gtt update` there.", rs.name, orUnknown(row.Version), serveCapability, SonarServeNeeds)
+		rs.note = readOnlyNote(rs.name, row.Version)
 		if doc["degraded"] == nil { // the page edits nothing in a degraded repo
 			doc["degraded"] = map[string]any{"project": row.Version, "tool": "", "missing": []string{"serve"}, "needs": SonarServeNeeds, "command": "cd '" + path + "' && gtt update"}
 		}
@@ -488,6 +511,23 @@ func (s *SonarServer) read(ctx context.Context, path string, withDocs bool) *rep
 	return finish(map[string]any{"snapshot": doc})
 }
 
+func readOnlyNote(name, version string) string {
+	return fmt.Sprintf("%s: read only. Its Bootstrap %s has no %s (needs %s or newer): run `gtt update` there.", name, orUnknown(version), serveCapability, SonarServeNeeds)
+}
+
+// notes is what the terminal is told when repos are opened: which of them are read only. It asks each Bootstrap what
+// it offers and reads none of their projects, so opening does not take longer when a project grows.
+func (s *SonarServer) notes(ctx context.Context) []string {
+	var out []string
+	for _, p := range s.paths() {
+		row := s.App.sonarProbe(ctx, p)
+		if (row.State == "ok" && !supportsServe(ctx, row.b)) || row.State == "update" {
+			out = append(out, readOnlyNote(filepath.Base(p), row.Version))
+		}
+	}
+	return out
+}
+
 func orUnknown(v string) string {
 	if v == "" {
 		return "(unknown)"
@@ -495,7 +535,7 @@ func orUnknown(v string) string {
 	return v
 }
 
-func (s *SonarServer) invalidate() { s.mu.Lock(); s.cache = nil; s.mu.Unlock() }
+func (s *SonarServer) invalidate() { s.mu.Lock(); s.cache, s.gen = nil, s.gen+1; s.mu.Unlock() }
 
 func (s *SonarServer) snapshotAPI(w http.ResponseWriter, r *http.Request) {
 	set := s.snapshots(r.Context())

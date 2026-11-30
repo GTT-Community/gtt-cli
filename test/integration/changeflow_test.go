@@ -155,7 +155,9 @@ func TestAWithdrawnProposalIsArchived(t *testing.T) {
 // stage prepares a promotion set the way an agent does.
 func stage(t *testing.T, root, name string, pairs ...string) {
 	t.Helper()
-	args := append([]string{filepath.Join(root, ".gtt", "scripts", "gtt-stage.sh"), name, "--reason", "test set"}, pairs...)
+	// The person who applies a set reads its topic and what it is about in plain words: the Bootstrap refuses a set without them.
+	args := append([]string{filepath.Join(root, ".gtt", "scripts", "gtt-stage.sh"), name, "--reason", "test set", "--topic", "Test change",
+		"--plain", "A change the test prepares, so that a person can read what it changes and why."}, pairs...)
 	cmd := exec.Command("bash", args...)
 	cmd.Dir = root
 	if out, err := cmd.CombinedOutput(); err != nil {
