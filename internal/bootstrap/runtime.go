@@ -30,10 +30,16 @@ const (
 )
 
 // Factory builds runtimes.
-type Factory struct{ Runner ports.Runner }
+type Factory struct {
+	Runner ports.Runner
+	// Ask reads the person's GTT passphrase for an act that ratifies; nil where nobody can type it.
+	Ask func(operation string) (string, error)
+}
 
 // At binds a runtime to a Bootstrap tree.
-func (f Factory) At(root string) ports.Bootstrap { return &Runtime{root: root, runner: f.Runner} }
+func (f Factory) At(root string) ports.Bootstrap {
+	return &Runtime{root: root, runner: f.Runner, ask: f.Ask}
+}
 
 // Installed reports whether root holds the contract entry point.
 func (f Factory) Installed(root string) bool {
@@ -45,6 +51,7 @@ func (f Factory) Installed(root string) bool {
 type Runtime struct {
 	root   string
 	runner ports.Runner
+	ask    func(operation string) (string, error)
 
 	once sync.Once
 	ops  map[string]ports.Operation
@@ -64,6 +71,11 @@ func (r *Runtime) call(ctx context.Context, args ...string) (ports.Result, error
 
 // invoke runs the contract entry point; attached, on the terminal of the person instead of capturing what it says.
 func (r *Runtime) invoke(ctx context.Context, attached bool, args ...string) (ports.Result, error) {
+	return r.invokeWith(ctx, attached, nil, args...)
+}
+
+// invokeWith adds env to what the entry point gets: the proof of the person, for the one act that carries it.
+func (r *Runtime) invokeWith(ctx context.Context, attached bool, env []string, args ...string) (ports.Result, error) {
 	bash, err := r.runner.LookPath("bash")
 	if err != nil {
 		return ports.Result{}, &core.Error{Code: core.ExitUnavailable, What: "bash is not available.",
@@ -78,7 +90,7 @@ func (r *Runtime) invoke(ctx context.Context, attached bool, args ...string) (po
 	// GTT_BASH tells the Bootstrap which bash the CLI resolved, so that its
 	// own scripts run the same one (on Windows, Git Bash rather than WSL's).
 	res, err := r.runner.Run(ctx, ports.Command{Path: bash, Args: append([]string{entryPoint}, args...), Dir: r.root,
-		Env: []string{"PYTHONDONTWRITEBYTECODE=1", "GTT_BASH=" + bash}, Interactive: attached})
+		Env: append([]string{"PYTHONDONTWRITEBYTECODE=1", "GTT_BASH=" + bash}, env...), Interactive: attached})
 	if err != nil {
 		return res, &core.Error{Code: core.ExitUnavailable, What: "Could not run the GTT Bootstrap contract.", Err: err, Why: err.Error()}
 	}
@@ -259,13 +271,17 @@ func (r *Runtime) Execute(ctx context.Context, req ports.OperationRequest) (port
 	if op.HumanAuthority {
 		args = append(args, "confirmed_by_human=true")
 	}
+	proven, err := r.proof(op, req, args[2:])
+	if err != nil {
+		return ports.OperationResult{}, err
+	}
 	attach := req.Attach && op.Attach
 	if attach {
 		args = append(args, "--attach")
 	} else {
 		args = append(args, "--envelope")
 	}
-	res, err := r.invoke(ctx, attach, args...)
+	res, err := r.invokeWith(ctx, attach, proven, args...)
 	if err != nil {
 		return ports.OperationResult{}, err
 	}
@@ -274,8 +290,15 @@ func (r *Runtime) Execute(ctx context.Context, req ports.OperationRequest) (port
 		return ports.OperationResult{}, &core.Error{Code: core.ExitIncompatible, Unmodified: true,
 			What: fmt.Sprintf("The Bootstrap refused %q: invalid or undeclared.", req.Operation), Why: strings.TrimSpace(string(res.Stderr))}
 	case contractHuman:
+		why := strings.TrimSpace(string(res.Stderr))
+		var said struct {
+			Stderr string `json:"stderr"`
+		}
+		if json.Unmarshal(res.Stdout, &said) == nil && strings.TrimSpace(said.Stderr) != "" {
+			why = strings.TrimSpace(said.Stderr) // in an envelope, what the script said is inside it
+		}
 		return ports.OperationResult{}, &core.Error{Code: core.ExitCancelled, Unmodified: true,
-			What: fmt.Sprintf("%q needs a human decision.", req.Operation), Why: strings.TrimSpace(string(res.Stderr))}
+			What: fmt.Sprintf("%q needs a human decision.", req.Operation), Why: why}
 	}
 	if attach { // everything it said is already on the person's screen
 		return ports.OperationResult{Operation: req.Operation, ExitCode: res.ExitCode, Applied: res.ExitCode == 0}, nil

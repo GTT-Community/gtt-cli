@@ -33,6 +33,7 @@ var spanish = map[string]string{
 	"No project files were modified.": "No se modificó ningún archivo del proyecto.",
 	"Cancelled.":                      "Cancelado.",
 	"[y/N]":                           "[s/N]",
+	"Your GTT passphrase":             "Tu clave de GTT",
 	"[Y/n]":                           "[S/n]",
 	"Select [1-%d]: ":                 "Elige [1-%d]: ",
 	"Select one or more (comma separated, empty for none): ": "Elige uno o más (separados por comas, vacío para ninguno): ",

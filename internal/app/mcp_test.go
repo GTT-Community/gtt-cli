@@ -187,7 +187,7 @@ func TestMCPToolsReturnTheSnapshotData(t *testing.T) {
 func TestMCPNeverMutatesAndStaysInItsTable(t *testing.T) {
 	b, _ := mcpFake(t, "demo", "en", true)
 	a := mcpApp(t, b)
-	for _, tool := range MCPToolOrder {
+	for _, tool := range MCPReadTools {
 		args := MCPArgs{Ref: "EPIC-001"}
 		if _, err := a.MCPCall(context.Background(), tool, args); err != nil {
 			t.Fatal(err)
@@ -197,7 +197,7 @@ func TestMCPNeverMutatesAndStaysInItsTable(t *testing.T) {
 		if r.Apply {
 			t.Errorf("%s was applied: a tool never mutates", r.Operation)
 		}
-		if !DoorAllows(DoorMCP, r.Operation) {
+		if !DoorAllows(b.ops, DoorMCP, r.Operation) {
 			t.Errorf("%s is not an operation of the MCP door", r.Operation)
 		}
 	}
@@ -300,7 +300,7 @@ func operationsDeclared(t *testing.T) (map[string]ports.Operation, string) {
 	if p := os.Getenv("GTT_TEST_BOOTSTRAP"); p != "" {
 		cands = append(cands, filepath.Join(p, ".gtt", "contract", "operations.json"))
 	}
-	cands = append(cands, filepath.Join("..", "..", "..", "gtt-bootstrap-next", ".gtt", "contract", "operations.json"), filepath.Join("testdata", "operations.json"))
+	cands = append(cands, filepath.Join("..", "..", "..", "gtt-bootstrap", ".gtt", "contract", "operations.json"), filepath.Join("..", "..", "..", "gtt-bootstrap-next", ".gtt", "contract", "operations.json"), filepath.Join("testdata", "operations.json"))
 	for _, c := range cands {
 		if ops, err := ReadOperationsFile(c); err == nil && len(ops) > 0 {
 			return ops, c
@@ -310,8 +310,8 @@ func operationsDeclared(t *testing.T) (map[string]ports.Operation, string) {
 	return nil, ""
 }
 
-// THE RULE (12.1): walk the table of tools and operations; no tool reaches a human-authority operation, one that
-// mutates, or a ratification verb. Adding an action tomorrow cannot open a door to act for the human (I1).
+// THE RULE (12.1): walk the table of tools and operations; no tool reaches an operation the agent's door does not offer,
+// a human-authority one or a ratification verb. Adding an action tomorrow cannot open a door to act for the human (I1).
 func TestMCPTableReachesNoHumanAuthorityNoMutationNoRatification(t *testing.T) {
 	decl, src := operationsDeclared(t)
 	table := MCPToolTable()
@@ -325,27 +325,19 @@ func TestMCPTableReachesNoHumanAuthorityNoMutationNoRatification(t *testing.T) {
 	sort.Strings(tools)
 	want := append([]string(nil), MCPToolOrder...)
 	sort.Strings(want)
-	if !reflect.DeepEqual(tools, want) || len(tools) != 7 {
+	if !reflect.DeepEqual(tools, want) || len(tools) != 7+len(MCPWorkTools) {
 		t.Errorf("the table lists %v, the server offers %v", tools, want)
 	}
-	// the door's list is exactly the union of the tools' rows
-	union := map[string]bool{}
-	for _, ops := range table {
+	// every operation a tool uses is one the catalog offers through the agent's door
+	for tool, ops := range table {
 		for _, op := range ops {
-			union[op] = true
+			if !DoorAllows(decl, DoorMCP, op) {
+				t.Errorf("%s uses %s, which the agent's door of %s does not offer", tool, op, src)
+			}
 		}
-	}
-	for _, op := range DoorOperations(DoorMCP) {
-		if !union[op] {
-			t.Errorf("the MCP door lists %s that no tool uses", op)
-		}
-		delete(union, op)
-	}
-	if len(union) != 0 {
-		t.Errorf("tools reach what the door does not list: %v", union)
 	}
 	// the walk itself must be able to fail: a table that cheats is caught
-	bad := map[string][]string{"t1": {"backlog.set"}, "t2": {"idea.triage"}, "t3": {"epic.approve"}, "t4": {"run.execute"}, "t5": {"promotion.undo"},
+	bad := map[string][]string{"t1": {"backlog.set"}, "t2": {"design.scaffold"}, "t3": {"epic.approve"}, "t4": {"run.execute"}, "t5": {"promotion.undo"},
 		"t6": {"freeze"}, "t7": {"adr.adopt"}, "t8": {"approve"}, "t9": {"no.such.operation"}}
 	got := MCPTableProblems(bad, decl, false)
 	if len(got) < len(bad) {
@@ -359,5 +351,71 @@ func TestMCPTableReachesNoHumanAuthorityNoMutationNoRatification(t *testing.T) {
 		if !found {
 			t.Errorf("%s reaches a forbidden operation and the walk did not say so", tool)
 		}
+	}
+}
+
+// The tools of the agent's work reach the Bootstrap only through an operation its catalog offers to the agent's door, as an act
+// of the agent (never confirmed by a person), with the door and the client's name for the journal.
+func TestMCPWorkWritesOnlyWhatTheDoorOffers(t *testing.T) {
+	b, _ := mcpFake(t, "demo", "en", true)
+	for k, v := range opsNamed("story.set", "backlog.set", "pending.ask") {
+		b.ops[k] = v
+	}
+	for _, name := range []string{"story.set", "pending.ask"} {
+		op := b.ops[name]
+		op.Who, op.Effect, op.Mutates, op.Doors = "agent", "write", true, []string{DoorMCP}
+		op.Args = append(op.Args, ports.OperationArg{Name: "via"}, ports.OperationArg{Name: "ade"}, ports.OperationArg{Name: "apply"}, ports.OperationArg{Name: "ref"},
+			ports.OperationArg{Name: "sha"}, ports.OperationArg{Name: "fields"}, ports.OperationArg{Name: "spec"})
+		b.ops[name] = op
+	}
+	for _, name := range []string{"sonar.snapshot", "findings.list", "code.map"} { // a catalog that declares doors says it of the reads too
+		if op, ok := b.ops[name]; ok {
+			op.Who, op.Effect, op.Doors = "any", "read", []string{DoorMCP}
+			b.ops[name] = op
+		}
+	}
+	person := b.ops["backlog.set"]
+	person.Who, person.Effect, person.HumanAuthority, person.Mutates, person.Doors = "human", "write", true, true, []string{DoorMCP, DoorSonar} // a catalog that tries to open it
+	b.ops["backlog.set"] = person
+	b.results["story.set:apply"] = ports.OperationResult{Stdout: `{"ok": true, "ref": "STORY-003", "changed": ["Estimate"]}` + "\n"}
+	b.results["pending.ask:apply"] = ports.OperationResult{Stdout: "ASK-002 written\n"}
+	a := mcpApp(t, b)
+
+	ans, err := a.MCPAct(context.Background(), ToolStorySet, MCPWork{Repo: "demo", ADE: "claude code/1.2", Strs: map[string]string{"ref": "STORY-003", "sha": "abc"}, Fields: map[string]any{"Estimate": "3h"}})
+	if err != nil || ans.Refused || str(ans.Data["ref"]) != "STORY-003" {
+		t.Fatalf("story_set: %v %+v", err, ans)
+	}
+	var sent ports.OperationRequest
+	for _, r := range b.requests {
+		if r.Operation == "story.set" {
+			sent = r
+		}
+	}
+	if !sent.Apply || sent.ConfirmedByHuman || sent.Args["via"] != "mcp" || sent.Args["ade"] != "claude-code/1.2" || sent.Args["fields"] != `{"Estimate":"3h"}` {
+		t.Errorf("the request of story_set: %+v", sent)
+	}
+	// no sha: the block is read from the snapshot, and what is not a Story there (an Epic, or nothing) is refused before anything is run
+	n0 := len(b.requests)
+	if ans, err := a.MCPAct(context.Background(), ToolStorySet, MCPWork{Repo: "demo", Strs: map[string]string{"ref": "EPIC-002"}, Fields: map[string]any{"Goal": "mine"}}); err != nil || !ans.Refused ||
+		!strings.Contains(ans.Summary, "not a Story") || len(b.requests) != n0+1 { // +1: the snapshot it read
+		t.Errorf("an Epic: %v %+v", err, ans)
+	}
+	if ans, err := a.MCPAct(context.Background(), ToolAsk, MCPWork{Repo: "demo", Spec: map[string]any{"question": "q"}}); err != nil || ans.Refused {
+		t.Errorf("ask: %v %+v", err, ans)
+	}
+	// what the catalog offers to a human operation is never reachable: not by a tool, not by the door
+	if DoorAllows(b.ops, DoorMCP, "backlog.set") {
+		t.Fatal("the agent's door reaches an operation of the person")
+	}
+	n := len(b.requests)
+	if err := a.mcpRun(context.Background(), b, ToolStorySet, "backlog.set", nil, nil); err == nil || len(b.requests) != n {
+		t.Errorf("a tool reached backlog.set: %v", err)
+	}
+	// a Bootstrap that does not offer the operation to this door: said, nothing written
+	old, _ := mcpFake(t, "old", "en", true)
+	a = mcpApp(t, old)
+	ans, err = a.MCPAct(context.Background(), ToolStoryAdd, MCPWork{Repo: "old", Strs: map[string]string{"epic": "EPIC-001", "title": "x"}})
+	if err != nil || ans.Data["supported"] != false || len(old.requests) != 0 {
+		t.Errorf("an older Bootstrap: %v %+v requests %d", err, ans, len(old.requests))
 	}
 }

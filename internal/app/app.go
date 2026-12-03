@@ -24,7 +24,9 @@ type App struct {
 	Prompt    ports.Prompter
 	Report    ports.Reporter
 	Upgrader  ports.SelfUpgrader
-	Spawner   ports.Spawner // detached processes (the Sonar server and its watchers); nil where unavailable
+	// Agent runs the agent of the person's ADE for Sonar (ADR-008); nil where this gtt does not.
+	Agent   ports.AgentRunner
+	Spawner ports.Spawner // detached processes (the Sonar server and its watchers); nil where unavailable
 
 	// selfExe is the path gtt was running from before it replaced itself. Replacing renames the running binary to gtt.old,
 	// and from then on os.Executable() names that file: the old gtt, not the one just installed.

@@ -107,12 +107,16 @@ func TestMCPAgainstTheDemoProjects(t *testing.T) {
 	s := startMCP(t, p1, p1, p2)
 
 	tools, err := s.cs.ListTools(context.Background(), nil)
-	if err != nil || len(tools.Tools) != 7 {
+	if err != nil || len(tools.Tools) != 7+len(app.MCPWorkTools) {
 		t.Fatalf("tools: %v %v", err, tools)
 	}
 	for _, tl := range tools.Tools {
-		if !tl.Annotations.ReadOnlyHint {
-			t.Errorf("%s is not read only", tl.Name)
+		writes := false
+		for _, w := range app.MCPWorkTools {
+			writes = writes || (w == tl.Name && w != app.ToolQueue)
+		}
+		if tl.Annotations.ReadOnlyHint == writes {
+			t.Errorf("%s: readOnlyHint is %v", tl.Name, tl.Annotations.ReadOnlyHint)
 		}
 	}
 

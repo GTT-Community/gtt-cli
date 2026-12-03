@@ -66,6 +66,7 @@ type SonarServer struct {
 	gen     uint64 // moves when what is cached stops being true (an act, another repo)
 	pages   map[bool]*pageCache
 	viewer  viewerPkg
+	agents  agentHub
 	actMu   sync.Mutex
 	readMu  sync.Mutex // one read of the repos at a time; the others wait for it and share it
 }
@@ -267,6 +268,10 @@ func (s *SonarServer) serve(w http.ResponseWriter, r *http.Request) {
 			s.admin(w, r)
 			return
 		}
+		if strings.HasPrefix(r.URL.Path, "/_bridge/") {
+			s.bridge(w, r)
+			return
+		}
 		// Every POST, whatever its path or body, needs the human's cookie, the header and the same origin.
 		if !s.authed(r) {
 			deny(w, http.StatusForbidden, "read only: this page was not opened with gtt sonar")
@@ -280,12 +285,21 @@ func (s *SonarServer) serve(w http.ResponseWriter, r *http.Request) {
 			deny(w, http.StatusForbidden, "forbidden content type")
 			return
 		}
-		if r.URL.Path != "/api/act" {
-			deny(w, http.StatusNotFound, "not found")
-			return
-		}
 		s.touch()
-		s.act(w, r)
+		switch r.URL.Path {
+		case "/api/act":
+			s.act(w, r)
+		case "/api/ratify":
+			s.ratify(w, r)
+		case "/api/agent/send":
+			s.agentSend(w, r)
+		case "/api/agent/stop":
+			s.agentStop(w, r)
+		case "/api/agent/permission":
+			s.agentPermission(w, r)
+		default:
+			deny(w, http.StatusNotFound, "not found")
+		}
 	default:
 		deny(w, http.StatusMethodNotAllowed, "method not allowed")
 	}
@@ -309,6 +323,13 @@ func (s *SonarServer) get(w http.ResponseWriter, r *http.Request) {
 		s.page(w, r)
 	case p == "/api/snapshot":
 		s.snapshotAPI(w, r)
+	case p == "/api/agent/state":
+		if !s.authed(r) {
+			deny(w, http.StatusForbidden, "read only: this page was not opened with gtt sonar")
+			return
+		}
+		s.touch()
+		s.agentState(w, r)
 	case strings.HasPrefix(p, "/fonts/"):
 		s.font(w, r, strings.TrimPrefix(p, "/fonts/"))
 	default:
@@ -351,13 +372,16 @@ func supportsServe(ctx context.Context, b ports.Bootstrap) bool {
 		return false
 	}
 	found := false
+	var needs []string
 	for _, c := range caps {
-		found = found || c.ID == serveCapability
+		if c.ID == serveCapability {
+			found, needs = true, c.Operations // what serving takes is what the capability names
+		}
 	}
 	if !found {
 		return false
 	}
-	for _, op := range append([]string{"sonar.snapshot"}, doorOps[DoorSonar]...) {
+	for _, op := range append([]string{"sonar.snapshot"}, needs...) {
 		if optionalOps[op] {
 			continue // a Bootstrap without it serves the page as before
 		}

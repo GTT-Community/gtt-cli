@@ -16,11 +16,14 @@ import (
 func mcpCmd(e *env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "mcp",
-		Short: "Let Claude ask about your projects (MCP server over stdio, read only)",
-		Long: "gtt mcp is an MCP server over stdio for Claude Desktop, the claude command-line client or any MCP client. It has seven tools\n" +
-			"(gtt_projects, gtt_findings, gtt_ready, gtt_needs_you, gtt_epic, gtt_activity, gtt_code), all read only: they answer\n" +
-			"with the same data as Sonar and change nothing. It opens no port and uses no network.\n" +
-			"It reads the project it is started in plus the repos of `gtt sonar list`.\n\n" +
+		Short: "Let your agent ask about your projects and do its work in them (MCP server over stdio)",
+		Long: "gtt mcp is an MCP server over stdio for any MCP client: the claude command-line client, Claude Desktop, Kiro. It is the agent's\n" +
+			"door to GTT. Seven tools read (gtt_projects, gtt_findings, gtt_ready, gtt_needs_you, gtt_epic, gtt_activity, gtt_code) and\n" +
+			"answer with the same data as Sonar; gtt_queue says what waits for the agent. The tools of the agent's own work write: gtt_story_set,\n" +
+			"gtt_story_add, gtt_ask, gtt_decision, gtt_applied, gtt_triage, gtt_propose and gtt_run_plan. Each writes only through an operation\n" +
+			"the project's Bootstrap offers to the agent, validated by it and noted in the journal with the door and the client's name. No tool\n" +
+			"answers for you, approves, promotes, runs, undoes or freezes: those are yours. It opens no port and uses no network.\n" +
+			"It works in the project it is started in, and reads the repos of `gtt sonar list` too.\n\n" +
 			"claude CLI:  claude mcp add gtt -- gtt mcp",
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
@@ -77,7 +80,7 @@ type codeIn struct {
 
 func (p paging) args() app.MCPArgs { return app.MCPArgs{Offset: p.Offset, Limit: p.Limit} }
 
-// NewMCPServer builds the server with its seven read-only tools. A tool never fails for what a repo cannot
+// NewMCPServer builds the server: seven read-only tools and the tools of the agent's work. A tool never fails for what a repo cannot
 // give (an older Bootstrap): it answers, and says which Bootstrap release is needed.
 func NewMCPServer(a *app.App) *mcp.Server {
 	s := mcp.NewServer(&mcp.Implementation{Name: "gtt", Title: "GTT", Version: core.Version}, nil)
@@ -149,5 +152,7 @@ func NewMCPServer(a *app.App) *mcp.Server {
 				return a.MCPCall(ctx, app.ToolCode, x)
 			})
 		})
+	registerWork(s, a)
+	registerBridge(s)
 	return s
 }

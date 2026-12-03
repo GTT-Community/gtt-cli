@@ -70,6 +70,11 @@ func Wire(s Streams) cli.Wire {
 		}
 		runner := &execution.Runner{Log: out}
 		factory := bootstrap.Factory{Runner: runner}
+		if typed, ok := prompter.(*ui.Prompter); ok && typed.OnTerminal() {
+			factory.Ask = func(operation string) (string, error) {
+				return typed.Secret(lang.T("Your GTT passphrase") + " (" + operation + "):")
+			}
+		}
 		return &app.App{
 			Factory: factory,
 			Resolver: bootstrap.Resolver{Runner: runner, Factory: factory, Home: Home(), Remote: os.Getenv("GTT_BOOTSTRAP_SOURCE"),
@@ -81,6 +86,7 @@ func Wire(s Streams) cli.Wire {
 			Git:       project.Git{Runner: runner},
 			Prompt:    prompter,
 			Upgrader:  &upgrade.Upgrader{Runner: runner, Base: os.Getenv("GTT_DOWNLOAD_BASE")},
+			Agent:     execution.Claude{},
 			Report:    out,
 			Home:      Home(),
 			Cwd:       cwd,

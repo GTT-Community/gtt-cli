@@ -98,7 +98,12 @@ type Operation struct {
 	Mutates        bool           `json:"mutates"`
 	HumanAuthority bool           `json:"human_authority"`
 	// Attach: the Bootstrap can run this operation on the person's own terminal, for one whose steps ask them.
-	Attach  bool `json:"attach"`
+	Attach bool `json:"attach"`
+	// Who may call it (human, agent, any), what it does (read, write, ratify) and which doors offer it (sonar, mcp).
+	// Empty in a Bootstrap older than the contract that declares them.
+	Who     string   `json:"who"`
+	Effect  string   `json:"effect"`
+	Doors   []string `json:"doors"`
 	Outputs struct {
 		Format   string `json:"format"`
 		Contract string `json:"contract"`
@@ -123,6 +128,9 @@ type OperationRequest struct {
 	Apply bool
 	// ConfirmedByHuman must be set only after the human actually confirmed.
 	ConfirmedByHuman bool
+	// Passphrase is the person's GTT passphrase when whoever asks already has it from them (a form of the page).
+	// Empty: for an act that ratifies in a working copy that asks for the proof, the runtime asks the person.
+	Passphrase string
 	// Attach runs it on the person's terminal: its questions are seen and answered there and nothing is captured, so
 	// the result carries the exit code only. Only for an operation that declares it, with a person at a terminal.
 	Attach bool

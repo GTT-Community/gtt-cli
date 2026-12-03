@@ -26,8 +26,10 @@ const (
 	// MCPNeedsFindings and MCPNeedsCode are the Bootstrap releases that bring what the tools read.
 	MCPNeedsFindings = "1.25"
 	MCPNeedsCode     = "1.26"
-	findingsCap      = "findings.v1"
-	codeCap          = "code.v1"
+	// MCPNeedsWork is the Bootstrap release that offers the agent's work to its door.
+	MCPNeedsWork = "1.37"
+	findingsCap  = "findings.v1"
+	codeCap      = "code.v1"
 )
 
 // MCPArgs is what any tool may be asked; each tool reads the fields it declares.
@@ -47,6 +49,8 @@ type MCPArgs struct {
 type MCPAnswer struct {
 	Summary string
 	Data    map[string]any
+	// Refused: the Bootstrap did not do what was asked, and the summary says why (the tool answers it as an error).
+	Refused bool
 }
 
 // JSON is the compact JSON of the answer.
@@ -141,11 +145,62 @@ func (a *App) mcpPick(ctx context.Context, repo string, all bool) ([]string, str
 
 // ---------------------------------------------------------------------------------------------- reading
 
+// Operations the tools of today read.
+const (
+	OpSonarSnapshot = "sonar.snapshot"
+	OpFindingsList  = "findings.list"
+	OpCodeMap       = "code.map"
+)
+
+// The seven tools of `gtt mcp`, in the order the order's table 12.1 lists them.
+const (
+	ToolProjects = "gtt_projects"
+	ToolFindings = "gtt_findings"
+	ToolReady    = "gtt_ready"
+	ToolNeedsYou = "gtt_needs_you"
+	ToolEpic     = "gtt_epic"
+	ToolActivity = "gtt_activity"
+	ToolCode     = "gtt_code"
+)
+
+// MCPReadTools are the seven tools that only read; the tools of the agent's work follow them (mcpwork.go).
+var MCPReadTools = []string{ToolProjects, ToolFindings, ToolReady, ToolNeedsYou, ToolEpic, ToolActivity, ToolCode}
+
+// MCPToolOrder lists the tools as they are offered.
+var MCPToolOrder = append([]string(nil), MCPReadTools...)
+
+// mcpToolOps says which operations each tool uses: the server runs one for a tool only if it is listed here (mcpRun).
+// Whether the agent may reach it at all is the catalog's (door mcp): a test walks this table against it.
+var mcpToolOps = map[string][]string{
+	ToolProjects: {OpSonarSnapshot},
+	ToolFindings: {OpFindingsList},
+	ToolReady:    {OpFindingsList},
+	ToolNeedsYou: {OpSonarSnapshot},
+	ToolEpic:     {OpSonarSnapshot},
+	ToolActivity: {OpSonarSnapshot},
+	ToolCode:     {OpCodeMap},
+}
+
+// MCPToolOperations lists what a tool may reach (a copy).
+func MCPToolOperations(tool string) []string { return append([]string(nil), mcpToolOps[tool]...) }
+
+func mcpToolAllows(tool, op string) bool {
+	for _, o := range mcpToolOps[tool] {
+		if o == op {
+			return true
+		}
+	}
+	return false
+}
+
 // mcpRun runs ONE declared operation for a tool, through query. The table in doors.go decides whether the tool
 // may; nothing else in this file reaches a Bootstrap.
 func (a *App) mcpRun(ctx context.Context, b ports.Bootstrap, tool, op string, args map[string]string, v any) error {
 	if !mcpToolAllows(tool, op) {
 		return fmt.Errorf("the tool %s may not reach %s", tool, op)
+	}
+	if ops, err := b.Operations(ctx); err != nil || !DoorAllows(ops, DoorMCP, op) {
+		return fmt.Errorf("the agent's door of this Bootstrap does not offer %s", op)
 	}
 	res, err := a.query(ctx, b, op, args, v)
 	if err != nil {
@@ -351,7 +406,7 @@ func (a *App) MCPCall(ctx context.Context, tool string, args MCPArgs) (MCPAnswer
 	case ToolCode:
 		return a.mcpCode(ctx, args)
 	}
-	return MCPAnswer{}, fmt.Errorf("unknown tool %q", tool)
+	return MCPAnswer{}, fmt.Errorf("unknown tool %q (the tools of the agent's work are MCPAct)", tool)
 }
 
 // one resolves the single repo a tool answers about, or the answer that says why not.
@@ -755,9 +810,10 @@ func (a *App) mcpCode(ctx context.Context, args MCPArgs) (MCPAnswer, error) {
 // ---------------------------------------------------------------------------------------------- the rule
 
 // MCPTableProblems walks a table of tools and operations against what the Bootstrap declares and returns what
-// breaks the rule of the order (12.1): a tool may reach no operation that has human authority, none that
-// mutates, and no ratification verb. An operation the Bootstrap does not declare is a problem too, unless the
-// caller says declarations are partial (an older Bootstrap).
+// breaks the rule of the order (12.1, widened by the agent's work): a tool may reach an operation only if the catalog
+// offers it to the agent's door - never one with human authority, one that ratifies or a ratification verb. An
+// operation the Bootstrap does not declare is a problem too, unless the caller says declarations are partial (an
+// older Bootstrap).
 func MCPTableProblems(table map[string][]string, decl map[string]ports.Operation, partial bool) []string {
 	var out []string
 	tools := make([]string, 0, len(table))
@@ -777,10 +833,12 @@ func MCPTableProblems(table map[string][]string, decl map[string]ports.Operation
 				out = append(out, fmt.Sprintf("%s reaches %s, a ratification verb", tool, op))
 			case !ok && !partial:
 				out = append(out, fmt.Sprintf("%s reaches %s, which the Bootstrap does not declare", tool, op))
-			case ok && d.HumanAuthority:
-				out = append(out, fmt.Sprintf("%s reaches %s, which has human_authority", tool, op))
-			case ok && d.Mutates:
-				out = append(out, fmt.Sprintf("%s reaches %s, which mutates", tool, op))
+			case ok && (d.HumanAuthority || d.Who == "human"):
+				out = append(out, fmt.Sprintf("%s reaches %s, which is an operation of the person", tool, op))
+			case ok && d.Effect == "ratify":
+				out = append(out, fmt.Sprintf("%s reaches %s, which ratifies", tool, op))
+			case ok && !partial && !DoorAllows(decl, DoorMCP, op):
+				out = append(out, fmt.Sprintf("%s reaches %s, which the agent's door does not offer", tool, op))
 			}
 		}
 	}

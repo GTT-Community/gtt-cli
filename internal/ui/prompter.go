@@ -20,6 +20,8 @@ type Prompter struct {
 	interactive bool
 	// keyboard: the questions are read from a real terminal, not from an input handed to the prompter.
 	keyboard bool
+	// file is the terminal the questions are read from, when they are read from one.
+	file *os.File
 	// Lang translates the questions and labels; nil is English.
 	Lang *core.Language
 }
@@ -28,10 +30,13 @@ type Prompter struct {
 // and prompting was not disabled.
 func New(in io.Reader, out io.Writer, disabled bool) *Prompter {
 	interactive := false
+	var file *os.File
 	if f, ok := in.(*os.File); ok && !disabled {
-		interactive = IsTerminal(f)
+		if interactive = IsTerminal(f); interactive {
+			file = f
+		}
 	}
-	return &Prompter{in: bufio.NewReader(in), out: out, interactive: interactive, keyboard: interactive}
+	return &Prompter{in: bufio.NewReader(in), out: out, interactive: interactive, keyboard: interactive, file: file}
 }
 
 // Scripted builds an always-interactive prompter for tests.

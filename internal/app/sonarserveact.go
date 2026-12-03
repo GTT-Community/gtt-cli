@@ -7,11 +7,27 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/GTT-Community/gtt-cli/internal/core"
 	"github.com/GTT-Community/gtt-cli/internal/ports"
 )
+
+var (
+	entryRef       = regexp.MustCompile(`^[A-Z]{2,6}-\d{1,6}$`)
+	observationRef = regexp.MustCompile(`^OBS-\d{1,6}$`)
+	setName        = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$`)
+)
+
+// oneLineText is a field of a form as one line of at most max characters. A value that starts with a dash would read as a flag: it never does.
+func oneLineText(s string, max int) string {
+	s = strings.TrimLeft(strings.Join(strings.Fields(s), " "), "-")
+	if r := []rune(s); len(r) > max {
+		s = string(r[:max])
+	}
+	return strings.TrimSpace(s)
+}
 
 // actRequest is what the page sends to /api/act.
 type actRequest struct {
@@ -67,7 +83,7 @@ func (s *SonarServer) act(w http.ResponseWriter, r *http.Request) {
 		deny(w, http.StatusBadRequest, "the request is not valid JSON (or it is too large)")
 		return
 	}
-	if !DoorAllows(DoorSonar, q.Op) {
+	if RatificationVerb(q.Op) {
 		deny(w, http.StatusForbidden, "this operation is not available from the page: "+q.Op)
 		return
 	}
@@ -79,6 +95,11 @@ func (s *SonarServer) act(w http.ResponseWriter, r *http.Request) {
 	}
 	if !rs.serve {
 		deny(w, http.StatusForbidden, "read only: "+strings.TrimPrefix(rs.note, rs.name+": "))
+		return
+	}
+	ops, err := rs.b.Operations(r.Context())
+	if o := ops[q.Op]; err != nil || o.Effect == "ratify" || !DoorAllows(ops, DoorSonar, q.Op) { // a ratification has its own way in: /api/ratify
+		deny(w, http.StatusForbidden, "this operation is not available from the page: "+q.Op)
 		return
 	}
 	req, cleanup, bad := s.mapAct(q)
@@ -246,6 +267,67 @@ func (s *SonarServer) mapAct(q actRequest) (req ports.OperationRequest, cleanup 
 		args["set"] = string(enc)
 		delete(args, "via") // the preferences are not an act on the project: sonar.prefs does not take via
 		req.ConfirmedByHuman = false
+	case "inbox.park", "inbox.reject", "inbox.drop", "inbox.reopen", "inbox.priority":
+		ref := strings.TrimSpace(q.text("ref"))
+		if !entryRef.MatchString(ref) {
+			return req, cleanup, "ref is the entry of the inbox, for example IDEA-004"
+		}
+		delete(args, "via") // these acts of the inbox do not take via: the trail of the entry says who did it
+		args["ref"] = ref
+		switch q.Op {
+		case "inbox.priority":
+			if pr := strings.TrimSpace(q.text("priority")); pr == "urgent" || pr == "normal" || pr == "low" {
+				args["priority"] = pr
+			} else {
+				return req, cleanup, "priority is urgent, normal or low"
+			}
+		case "inbox.reopen":
+		default:
+			if reason := oneLineText(q.text("reason"), 200); reason != "" {
+				args["reason"] = reason
+			}
+		}
+	case "adr.new":
+		title := oneLineText(q.text("title"), 120)
+		if title == "" {
+			return req, cleanup, "the title of the decision is needed"
+		}
+		delete(args, "via")
+		args["title"] = title
+	case "governance.accept", "governance.reject", "governance.defer":
+		id := strings.TrimSpace(q.text("id"))
+		if !observationRef.MatchString(id) {
+			return req, cleanup, "id is the observation, for example OBS-0004"
+		}
+		delete(args, "via")
+		args["id"] = id
+		args["by"] = oneLineText(q.text("by"), 60)
+		if args["by"] == "" {
+			args["by"] = "the person"
+		}
+		if note := oneLineText(q.text("note"), 300); note != "" {
+			args["note"] = note
+		}
+	case "proposal.withdraw":
+		set := strings.TrimSpace(q.text("proposal"))
+		if !setName.MatchString(set) {
+			return req, cleanup, "proposal is the name of the set or the proposal to withdraw"
+		}
+		delete(args, "via")
+		args["proposal"] = set
+	case "consult.clear", "consult.seen":
+		delete(args, "via") // the thread is the person's own state, not an act on the project
+		req.ConfirmedByHuman = false
+	case "consult.answers":
+		text := q.text("text")
+		if strings.TrimSpace(text) == "" || len([]rune(text)) > 4000 {
+			return req, cleanup, "the block the thread ended with is needed (up to 4000 characters)"
+		}
+		delete(args, "via")
+		args["text"] = text
+		req.ConfirmedByHuman = false
+	default:
+		return req, cleanup, "this gtt does not know how to send " + q.Op + ": update it (`gtt upgrade`)"
 	}
 	return req, cleanup, ""
 }

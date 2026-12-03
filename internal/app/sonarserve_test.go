@@ -60,7 +60,7 @@ func opsNamed(names ...string) map[string]ports.Operation {
 func serveFixture(t *testing.T, withServe bool) *served {
 	t.Helper()
 	b := &fakeBootstrap{compatible: true, version: "1.24.0", results: map[string]ports.OperationResult{}}
-	b.ops = opsNamed("sonar.snapshot", "sonar.render", "findings.list", "backlog.set", "inbox.add", "pending.answer", "sonar.prefs")
+	b.ops = opsNamed("sonar.snapshot", "sonar.render", "findings.list", "backlog.set", "inbox.add", "pending.answer", "sonar.prefs", "consult.set")
 	b.caps = []ports.Capability{{ID: "sonar.v1", Version: 1}}
 	if withServe {
 		b.caps = append(b.caps, ports.Capability{ID: "sonar.serve.v1", Version: 1})
@@ -647,6 +647,220 @@ func TestAnOlderBootstrapIsReadWithoutTheDocsArgument(t *testing.T) {
 	for _, r := range s.requestsOf("sonar.snapshot") {
 		if len(r.Args) != 0 {
 			t.Errorf("an undeclared argument would be refused by the Bootstrap: %v", r.Args)
+		}
+	}
+}
+
+// The acts of the person that the page now does itself: each one reaches its declared operation with the arguments it must have, the
+// ones that decide something carry the person's own name, and what is not on the door's list is refused.
+func TestThePersonsOtherActsMapToTheirOperations(t *testing.T) {
+	s := serveFixture(t, true)
+	for _, name := range []string{"inbox.park", "inbox.reopen", "inbox.reject", "inbox.drop", "inbox.priority", "adr.new", "governance.accept", "governance.reject",
+		"governance.defer", "proposal.withdraw", "consult.clear", "consult.seen", "consult.answers"} {
+		op := ports.Operation{Who: "human", Effect: "write", HumanAuthority: !strings.HasPrefix(name, "consult."), Mutates: true, Doors: []string{DoorSonar}}
+		op.Args = []ports.OperationArg{{Name: "ref"}, {Name: "reason"}, {Name: "priority"}, {Name: "title"}, {Name: "id"}, {Name: "by"}, {Name: "note"}, {Name: "proposal"}, {Name: "text"}, {Name: "apply"}}
+		s.b.ops[name] = op
+	}
+	for _, name := range []string{"backlog.set", "inbox.add", "pending.answer", "sonar.prefs", "consult.set", "sonar.snapshot", "findings.list"} {
+		op := s.b.ops[name]
+		op.Who, op.Effect, op.Doors = "human", "write", []string{DoorSonar, DoorMCP}
+		s.b.ops[name] = op
+	}
+	s.login()
+	for op := range s.b.ops {
+		s.b.results[op+":apply"] = ok("done\n")
+	}
+	type want struct {
+		op   string
+		args map[string]any
+		sent map[string]string
+	}
+	for _, c := range []want{
+		{"inbox.park", map[string]any{"ref": "IDEA-004", "reason": "  later\n- not now "}, map[string]string{"ref": "IDEA-004", "reason": "later - not now"}},
+		{"inbox.drop", map[string]any{"ref": "IDEA-004"}, map[string]string{"ref": "IDEA-004"}},
+		{"inbox.reject", map[string]any{"ref": "PROP-004", "reason": "--no"}, map[string]string{"ref": "PROP-004", "reason": "no"}},
+		{"inbox.reopen", map[string]any{"ref": "IDEA-004"}, map[string]string{"ref": "IDEA-004"}},
+		{"inbox.priority", map[string]any{"ref": "PROP-004", "priority": "urgent"}, map[string]string{"ref": "PROP-004", "priority": "urgent"}},
+		{"adr.new", map[string]any{"title": "Use queues"}, map[string]string{"title": "Use queues"}},
+		{"governance.defer", map[string]any{"id": "OBS-0004", "by": "Ana", "note": "after the release"}, map[string]string{"id": "OBS-0004", "by": "Ana", "note": "after the release"}},
+		{"governance.accept", map[string]any{"id": "OBS-0004"}, map[string]string{"id": "OBS-0004", "by": "the person"}},
+		{"proposal.withdraw", map[string]any{"proposal": "term-2"}, map[string]string{"proposal": "term-2"}},
+		{"consult.clear", map[string]any{}, map[string]string{}},
+		{"consult.seen", map[string]any{}, map[string]string{}},
+		{"consult.answers", map[string]any{"text": "Respuesta para GTT:\n13: 1"}, map[string]string{"text": "Respuesta para GTT:\n13: 1"}},
+	} {
+		before := len(s.requestsOf(c.op))
+		if resp, out := s.act(c.op, c.args); resp.StatusCode != 200 || out["ok"] != true {
+			t.Errorf("%s: %d %v", c.op, resp.StatusCode, out)
+			continue
+		}
+		reqs := s.requestsOf(c.op)
+		if len(reqs) != before+1 {
+			t.Errorf("%s was not run", c.op)
+			continue
+		}
+		r := reqs[len(reqs)-1]
+		if !r.Apply || len(r.Args) != len(c.sent) {
+			t.Errorf("%s: %+v, want %v", c.op, r, c.sent)
+		}
+		for k, v := range c.sent {
+			if r.Args[k] != v {
+				t.Errorf("%s: %s is %q, want %q", c.op, k, r.Args[k], v)
+			}
+		}
+		if _, via := r.Args["via"]; via {
+			t.Errorf("%s: via is not an argument of this act", c.op)
+		}
+		if strings.HasPrefix(c.op, "consult.") == r.ConfirmedByHuman {
+			t.Errorf("%s: confirmed by the person is %v", c.op, r.ConfirmedByHuman)
+		}
+	}
+	for label, c := range map[string]struct {
+		op   string
+		args map[string]any
+	}{
+		"a ref that is not an entry":     {"inbox.park", map[string]any{"ref": "--help"}},
+		"a priority that does not exist": {"inbox.priority", map[string]any{"ref": "IDEA-001", "priority": "now!"}},
+		"an observation that is not one": {"governance.accept", map[string]any{"id": "x; rm -rf /"}},
+		"an empty title":                 {"adr.new", map[string]any{"title": "  "}},
+		"a set with a path":              {"proposal.withdraw", map[string]any{"proposal": "../x"}},
+		"an empty block":                 {"consult.answers", map[string]any{"text": " "}},
+	} {
+		if resp, _ := s.act(c.op, c.args); resp.StatusCode != 400 {
+			t.Errorf("%s: %d", label, resp.StatusCode)
+		}
+	}
+	// and what no catalog gives to the page is still refused: a ratification, whatever the catalog says
+	approve := s.b.ops["backlog.set"]
+	approve.Effect, approve.Doors = "ratify", []string{DoorSonar}
+	s.b.ops["epic.approve"] = approve
+	if resp, _ := s.act("epic.approve", map[string]any{"epic": "EPIC-001"}); resp.StatusCode != 403 {
+		t.Errorf("a ratification through the page: %d", resp.StatusCode)
+	}
+}
+
+// Ratifying from the page: the dry run, its sha, the reference typed, the passphrase where it is asked - and nothing else gets through.
+// applied are the requests of an operation that were applied (not dry runs).
+func applied(s *served, name string) []ports.OperationRequest {
+	var out []ports.OperationRequest
+	for _, r := range s.requestsOf(name) {
+		if r.Apply {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+func TestTheRatifyEndpointRatifiesOnlyWhatWasShown(t *testing.T) {
+	s := serveFixture(t, true)
+	for _, name := range []string{"epic.approve", "promotion.apply", "run.execute", "promotion.undo", "adr.adopt"} {
+		op := ports.Operation{Who: "human", Effect: "ratify", HumanAuthority: true, Mutates: true, Doors: []string{DoorSonar}}
+		op.Args = []ports.OperationArg{{Name: "epic"}, {Name: "set"}, {Name: "run"}, {Name: "file"}, {Name: "by"}, {Name: "via"}, {Name: "dry"}, {Name: "apply"}, {Name: "dry_sha"}}
+		s.b.ops[name] = op
+	}
+	s.login()
+	const dryText = "@gtt · Approval\nEPIC-004  Goal: orders\n(dry run - nothing written)\n"
+	s.b.results["epic.approve"] = ok(dryText)
+	s.b.results["epic.approve:apply"] = ok("Approved EPIC-004\n")
+	post := func(body string) (int, map[string]any) {
+		resp, out := s.do("POST", "/api/ratify", body, nil)
+		var m map[string]any
+		_ = json.Unmarshal([]byte(out), &m)
+		return resp.StatusCode, m
+	}
+	repo := js(s.root)
+	code, got := post(`{"repo":` + repo + `,"op":"epic.approve","args":{"epic":"EPIC-004"},"dry":true}`)
+	want := sha256Hex(dryText)
+	if code != 200 || got["output"] != dryText || got["dry_sha"] != want || got["typed"] != "EPIC-004" || got["proof"] != false {
+		t.Fatalf("the dry run: %d %v", code, got)
+	}
+	if r := s.requestsOf("epic.approve"); len(r) != 1 || r[0].Apply || !r[0].ConfirmedByHuman {
+		t.Errorf("a dry run is not applied: %+v", r)
+	}
+	for label, body := range map[string]string{
+		"no sha":                          `{"repo":` + repo + `,"op":"epic.approve","args":{"epic":"EPIC-004"},"typed":"EPIC-004"}`,
+		"a sha that is not one":           `{"repo":` + repo + `,"op":"epic.approve","args":{"epic":"EPIC-004"},"dry_sha":"abc","typed":"EPIC-004"}`,
+		"a click is not enough":           `{"repo":` + repo + `,"op":"epic.approve","args":{"epic":"EPIC-004"},"dry_sha":"` + want + `"}`,
+		"another reference typed":         `{"repo":` + repo + `,"op":"epic.approve","args":{"epic":"EPIC-004"},"dry_sha":"` + want + `","typed":"EPIC-005"}`,
+		"lower case is not the reference": `{"repo":` + repo + `,"op":"epic.approve","args":{"epic":"EPIC-004"},"dry_sha":"` + want + `","typed":"epic-004"}`,
+		"an Epic that is not one":         `{"repo":` + repo + `,"op":"epic.approve","args":{"epic":"x; rm"},"dry":true}`,
+		"a file that is not an ADR":       `{"repo":` + repo + `,"op":"adr.adopt","args":{"file":"../../etc/passwd"},"dry":true}`,
+	} {
+		if code, _ := post(body); code != 400 {
+			t.Errorf("%s: %d", label, code)
+		}
+	}
+	for _, r := range s.b.requests {
+		if r.Apply {
+			t.Errorf("something was applied by one of those: %+v", r)
+		}
+	}
+	for label, body := range map[string]string{
+		"an act that does not ratify": `{"repo":` + repo + `,"op":"backlog.set","args":{"ref":"STORY-001"},"dry":true}`,
+		"an act that does not exist":  `{"repo":` + repo + `,"op":"epic.unapprove","args":{},"dry":true}`,
+	} {
+		if code, _ := post(body); code != 403 {
+			t.Errorf("%s: %d", label, code)
+		}
+	}
+	if resp, _ := s.act("epic.approve", map[string]any{"epic": "EPIC-004"}); resp.StatusCode != 403 {
+		t.Errorf("/api/act never ratifies: %d", resp.StatusCode)
+	}
+
+	code, got = post(`{"repo":` + repo + `,"op":"epic.approve","args":{"epic":"EPIC-004","by":"Ana"},"dry_sha":"` + strings.ToUpper(want) + `","typed":"EPIC-004"}`)
+	if code != 200 || got["ok"] != true {
+		t.Fatalf("the confirmation: %d %v", code, got)
+	}
+	r := applied(s, "epic.approve")
+	if len(r) != 1 || !r[0].Apply || !r[0].ConfirmedByHuman || r[0].Args["dry_sha"] != want || r[0].Args["epic"] != "EPIC-004" || r[0].Args["by"] != "Ana" || r[0].Passphrase != "" {
+		t.Errorf("what was applied: %+v", r)
+	}
+
+	// what changed meanwhile: the Bootstrap says so and the page is told to look again
+	s.b.results["epic.approve:apply"] = ports.OperationResult{ExitCode: 3, Stderr: "gtt: STALE - what this act would do is not what you were shown"}
+	if code, got = post(`{"repo":` + repo + `,"op":"epic.approve","args":{"epic":"EPIC-004"},"dry_sha":"` + want + `","typed":"EPIC-004"}`); code != 409 || got["error"] != "stale" {
+		t.Errorf("a stale confirmation: %d %v", code, got)
+	}
+
+	// a run is typed with its three digits
+	s.b.results["run.execute"] = ok("RUN-007 - writes a file\n(dry run - nothing was run)\n")
+	code, got = post(`{"repo":` + repo + `,"op":"run.execute","args":{"run":"7"},"dry":true}`)
+	if code != 200 || got["typed"] != "RUN-007" {
+		t.Errorf("run: %d %v", code, got)
+	}
+	if reqs := s.requestsOf("run.execute"); len(reqs) == 0 || reqs[0].Args["dry"] != "true" || reqs[0].Args["via"] != "sonar" {
+		t.Errorf("the dry run of a run: %+v", reqs)
+	}
+
+	// where the working copy asks for the proof of the person, the passphrase is needed - sent once, never echoed
+	s.b.results["epic.approve:apply"] = ok("Approved EPIC-004\n")
+	if err := os.MkdirAll(filepath.Join(s.root, ".gtt", "local"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(s.root, ".gtt", "local", "human-proof.json"), []byte(`{}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code, got = post(`{"repo":` + repo + `,"op":"epic.approve","args":{"epic":"EPIC-004"},"dry":true}`); code != 200 || got["proof"] != true {
+		t.Errorf("the page learns that the proof is asked: %d %v", code, got)
+	}
+	before := len(applied(s, "epic.approve"))
+	if code, _ = post(`{"repo":` + repo + `,"op":"epic.approve","args":{"epic":"EPIC-004"},"dry_sha":"` + want + `","typed":"EPIC-004"}`); code != 403 || len(applied(s, "epic.approve")) != before {
+		t.Errorf("without the passphrase: %d", code)
+	}
+	resp, body := s.do("POST", "/api/ratify", `{"repo":`+repo+`,"op":"epic.approve","args":{"epic":"EPIC-004"},"dry_sha":"`+want+`","typed":"EPIC-004","passphrase":"correct horse 7"}`, nil)
+	last := applied(s, "epic.approve")
+	if resp.StatusCode != 200 || len(last) != before+1 || last[len(last)-1].Passphrase != "correct horse 7" || strings.Contains(body, "correct horse") {
+		t.Errorf("with it: %d %s %+v", resp.StatusCode, body, last)
+	}
+
+	// no cookie, no ratifying; and the agent's door has none of it
+	s.cookie = ""
+	if resp, _ := s.do("POST", "/api/ratify", `{"repo":`+repo+`,"op":"epic.approve","args":{"epic":"EPIC-004"},"dry":true}`, nil); resp.StatusCode != 403 {
+		t.Errorf("without the cookie of the person: %d", resp.StatusCode)
+	}
+	for _, name := range []string{"epic.approve", "promotion.apply", "run.execute", "promotion.undo", "adr.adopt"} {
+		if DoorAllows(s.b.ops, DoorMCP, name) {
+			t.Errorf("the agent's door reaches %s", name)
 		}
 	}
 }

@@ -25,42 +25,43 @@ import (
 // The Sonar server against a real Bootstrap (set GTT_TEST_BOOTSTRAP to the catalog; the default stays
 // ../gtt-bootstrap). Without a Bootstrap that offers sonar.serve.v1 these tests are skipped.
 
-// The Sonar door never reaches a ratification verb nor a human-authority operation outside the four the
-// order allows, whatever this Bootstrap declares.
-func TestSonarDoorHasNoHumanAuthorityBeyondTheFour(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join(pristine, ".gtt", "contract", "operations.json"))
+// The doors of a real Bootstrap: the agent's door reaches nothing of the person and no ratification; the page's door reaches a
+// ratification only where the operation takes the sha of the dry run the person was shown (and then only through /api/ratify).
+func TestDoorsOfThisBootstrapRatifyNothing(t *testing.T) {
+	decl, err := app.ReadOperationsFile(filepath.Join(pristine, ".gtt", "contract", "operations.json"))
 	if err != nil {
 		t.Skip("no operations.json")
 	}
-	var doc struct {
-		Operations map[string]struct {
-			HumanAuthority bool `json:"human_authority"`
-		} `json:"operations"`
+	page := app.DoorOperations(decl, app.DoorSonar)
+	if len(page) == 0 {
+		t.Fatal("the page reaches nothing")
 	}
-	if err := json.Unmarshal(data, &doc); err != nil {
-		t.Fatal(err)
-	}
-	for _, op := range app.DoorOperations(app.DoorSonar) {
-		decl, ok := doc.Operations[op]
-		if !ok {
-			continue // an older Bootstrap does not declare it: the server then shows the repo read only
-		}
-		if app.RatificationVerb(op) {
-			t.Errorf("%s is a ratification verb", op)
-		}
-		if decl.HumanAuthority && !app.HumanAuthorityAllowed(op) {
-			t.Errorf("%s has human authority and is not one of the allowed acts", op)
+	for _, op := range app.DoorOperations(decl, app.DoorMCP) {
+		if o := decl[op]; o.HumanAuthority || o.Who == "human" || o.Effect == "ratify" {
+			t.Errorf("the agent's door reaches %s, an operation of the person", op)
 		}
 	}
-	// the other way round: every human-authority operation the Bootstrap declares is out of the door unless allowed
-	for op, decl := range doc.Operations {
-		if decl.HumanAuthority && app.DoorAllows(app.DoorSonar, op) && !app.HumanAuthorityAllowed(op) {
-			t.Errorf("the Sonar door reaches %s, a human-authority operation that is not one of the four", op)
+	for _, op := range page {
+		o := decl[op]
+		if o.Effect != "ratify" {
+			continue
+		}
+		bound := false
+		for _, a := range o.Args {
+			bound = bound || a.Name == "dry_sha"
+		}
+		if !bound {
+			t.Errorf("the page reaches %s, a ratification that does not take the sha of what was shown", op)
 		}
 	}
-	for _, verb := range []string{"approve", "promote", "run.execute", "undo", "freeze", "adr.adopt", "epic.approve", "promotion.apply", "promotion.undo"} {
-		if app.DoorAllows(app.DoorSonar, verb) {
-			t.Errorf("the Sonar door reaches %s", verb)
+	for _, verb := range []string{"freeze"} {
+		if app.DoorAllows(decl, app.DoorSonar, verb) || app.DoorAllows(decl, app.DoorMCP, verb) {
+			t.Errorf("a door reaches %s", verb)
+		}
+	}
+	for _, verb := range []string{"epic.approve", "promotion.apply", "promotion.undo", "run.execute", "adr.adopt"} {
+		if app.DoorAllows(decl, app.DoorMCP, verb) {
+			t.Errorf("the agent's door reaches %s", verb)
 		}
 	}
 }
