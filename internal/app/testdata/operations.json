@@ -1,472 +1,168 @@
 {
- "operations": {
-  "project.detect": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "ade.registry": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "ade.detect": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "ade.state": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "ade.owned": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "ade.validate": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "ade.install": {
-   "mutates": true,
-   "human_authority": false
-  },
-  "ade.adopt": {
-   "mutates": true,
-   "human_authority": false
-  },
-  "ade.set-primary": {
-   "mutates": true,
-   "human_authority": false
-  },
-  "ade.update": {
-   "mutates": true,
-   "human_authority": false
-  },
-  "ade.remove": {
-   "mutates": true,
-   "human_authority": false
-  },
-  "ade.record": {
-   "mutates": true,
-   "human_authority": false
-  },
-  "template.list": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "template.show": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "template.materialize": {
-   "mutates": true,
-   "human_authority": false
-  },
-  "artifact.next-id": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "maintain": {
-   "mutates": true,
-   "human_authority": false
-  },
-  "methodology.profile.get": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "methodology.profile.set": {
-   "mutates": true,
-   "human_authority": false
-  },
-  "method.list": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "method.show": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "method.select": {
-   "mutates": true,
-   "human_authority": false
-  },
-  "method.get": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "method.lock": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "method.check": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "method.rules": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "method.catalog": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "delivery.questions": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "delivery.get": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "delivery.select": {
-   "mutates": true,
-   "human_authority": false
-  },
-  "delivery.plan": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "delivery.size": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "delivery.report": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "delivery.check": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "idea.add": {
-   "mutates": true,
-   "human_authority": true
-  },
-  "idea.triage": {
-   "mutates": true,
-   "human_authority": false
-  },
-  "idea.park": {
-   "mutates": true,
-   "human_authority": true
-  },
-  "idea.drop": {
-   "mutates": true,
-   "human_authority": true
-  },
-  "idea.list": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "inbox.add": {
-   "mutates": true,
-   "human_authority": true
-  },
-  "inbox.propose": {
-   "mutates": true,
-   "human_authority": false
-  },
-  "inbox.triage": {
-   "mutates": true,
-   "human_authority": false
-  },
-  "inbox.supersede": {
-   "mutates": true,
-   "human_authority": false
-  },
-  "inbox.park": {
-   "mutates": true,
-   "human_authority": true
-  },
-  "inbox.reopen": {
-   "mutates": true,
-   "human_authority": true
-  },
-  "inbox.reject": {
-   "mutates": true,
-   "human_authority": true
-  },
-  "inbox.drop": {
-   "mutates": true,
-   "human_authority": true
-  },
-  "inbox.priority": {
-   "mutates": true,
-   "human_authority": true
-  },
-  "inbox.list": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "inbox.show": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "adr.new": {
-   "mutates": true,
-   "human_authority": true
-  },
-  "adr.adopt": {
-   "mutates": true,
-   "human_authority": true
-  },
-  "inbox.reconcile": {
-   "mutates": true,
-   "human_authority": false
-  },
-  "inbox.adr-hand": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "inbox.migrate": {
-   "mutates": true,
-   "human_authority": true
-  },
-  "sonar.render": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "sonar.snapshot": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "sonar.prefs": {
-   "mutates": true,
-   "human_authority": false
-  },
-  "findings.list": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "code.map": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "backlog.set": {
-   "mutates": true,
-   "human_authority": true
-  },
-  "delivery.summary": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "run.list": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "run.check": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "run.new": {
-   "mutates": true,
-   "human_authority": false
-  },
-  "run.generate": {
-   "mutates": true,
-   "human_authority": false
-  },
-  "run.execute": {
-   "mutates": true,
-   "human_authority": true
-  },
-  "pending.list": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "pending.check": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "pending.answer": {
-   "mutates": true,
-   "human_authority": true
-  },
-  "change.request": {
-   "mutates": true,
-   "human_authority": true
-  },
-  "change.state": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "proposal.list": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "proposal.show": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "proposal.withdraw": {
-   "mutates": true,
-   "human_authority": true
-  },
-  "epic.approve": {
-   "mutates": true,
-   "human_authority": true
-  },
-  "promotion.apply": {
-   "mutates": true,
-   "human_authority": true
-  },
-  "promotion.last": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "promotion.undo": {
-   "mutates": true,
-   "human_authority": true
-  },
-  "session.next-action": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "source.select": {
-   "mutates": true,
-   "human_authority": false
-  },
-  "source.add": {
-   "mutates": true,
-   "human_authority": false
-  },
-  "source.adopt": {
-   "mutates": true,
-   "human_authority": false
-  },
-  "source.verify": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "source.registry": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "design.scaffold": {
-   "mutates": true,
-   "human_authority": false
-  },
-  "design.check": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "design.coverage": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "source.list": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "validation.run": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "contract.check": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "status": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "freeze": {
-   "mutates": true,
-   "human_authority": true
-  },
-  "observe": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "observe.check": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "governance.backlog": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "governance.boundaries": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "governance.baseline": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "governance.accept": {
-   "mutates": true,
-   "human_authority": true
-  },
-  "governance.reject": {
-   "mutates": true,
-   "human_authority": true
-  },
-  "governance.defer": {
-   "mutates": true,
-   "human_authority": true
-  },
-  "workflow.get": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "review": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "review.text": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "checkpoint": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "session-context": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "session-context.text": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "export-policy": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "clean.plan": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "recovery.snapshot": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "recovery.restore": {
-   "mutates": true,
-   "human_authority": false
-  },
-  "guard.validate": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "guard.sync": {
-   "mutates": true,
-   "human_authority": false
-  },
-  "index": {
-   "mutates": true,
-   "human_authority": false
-  },
-  "reconcile": {
-   "mutates": true,
-   "human_authority": false
-  },
-  "query": {
-   "mutates": false,
-   "human_authority": false
-  },
-  "query.governance": {
-   "mutates": false,
-   "human_authority": false
+  "schema": 1,
+  "contract_version": 1,
+  "notice": "Bootstrap-owned operation registry: logical operation -> trusted implementation, fixed argv, typed arguments. The CLI executes declared operations only (gtt-contract.sh run <op> name=value ...): never a shell string, never a path outside .gtt/scripts/. Implementations may change language without a CLI change. Mutating operations are dry runs unless `apply` is true; operations with human_authority need confirmed_by_human=true from the CLI. There is deliberately no unfreeze operation.",
+  "argument_types": {
+    "id": "identifier: letters, digits, dot, dash, underscore; no leading dash",
+    "string": "single-line text without control characters; no leading dash",
+    "path": "file or directory path without control characters; no leading dash",
+    "path-list": "comma-separated paths, passed as separate arguments",
+    "list": "comma-separated identifiers, passed as one comma-separated value",
+    "enum": "one of `values`",
+    "bool": "true | false; a flag when true"
+  },
+  "operations": {
+    "project.detect": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-project.sh", "argv": ["detect", "--json"], "args": [], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "project-detection" } },
+
+    "ade.registry": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-ade.sh", "argv": ["list", "--json"], "args": [ { "name": "from", "type": "path", "flag": "--from" } ], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "ade-registry" } },
+    "ade.detect": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-ade.sh", "argv": ["detect", "--json"], "args": [ { "name": "from", "type": "path", "flag": "--from" } ], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "ade-detection" } },
+    "ade.state": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-ade.sh", "argv": ["state", "--json"], "args": [], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "ade-state" } },
+    "ade.owned": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-ade.sh", "argv": ["owned", "--json"], "args": [], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "ade-owned" } },
+    "ade.validate": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-ade.sh", "argv": ["validate", "--json"], "args": [], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "ade-validation" } },
+    "ade.install": { "who": "human", "effect": "write", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-ade.sh", "argv": ["install"], "args": [ { "name": "from", "type": "path", "flag": "--from", "required": true }, { "name": "participating", "type": "list", "flag": "--participating", "required": true }, { "name": "primary", "type": "id", "flag": "--primary", "required": true }, { "name": "reinclude", "type": "list", "flag": "--reinclude" }, { "name": "apply", "type": "bool", "flag": "--apply" } ], "mutates": true, "human_authority": false, "outputs": { "format": "text" } },
+    "ade.adopt": { "who": "human", "effect": "write", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-ade.sh", "argv": ["adopt"], "args": [ { "name": "participating", "type": "list", "flag": "--participating" }, { "name": "primary", "type": "id", "flag": "--primary" }, { "name": "apply", "type": "bool", "flag": "--apply" } ], "mutates": true, "human_authority": false, "outputs": { "format": "text" } },
+    "ade.set-primary": { "who": "human", "effect": "write", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-ade.sh", "argv": ["set-primary"], "args": [ { "name": "ade", "type": "id", "positional": true, "required": true }, { "name": "apply", "type": "bool", "flag": "--apply" } ], "mutates": true, "human_authority": false, "outputs": { "format": "text" } },
+    "ade.update": { "who": "human", "effect": "write", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-ade.sh", "argv": ["update"], "args": [ { "name": "from", "type": "path", "flag": "--from", "required": true }, { "name": "apply", "type": "bool", "flag": "--apply" } ], "mutates": true, "human_authority": false, "outputs": { "format": "text" } },
+    "ade.remove": { "who": "human", "effect": "write", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-ade.sh", "argv": ["remove"], "args": [ { "name": "ades", "type": "list", "positional": true }, { "name": "all", "type": "bool", "flag": "--all" }, { "name": "new_primary", "type": "id", "flag": "--new-primary" }, { "name": "include_modified", "type": "bool", "flag": "--include-modified" }, { "name": "assume_registry_owned", "type": "bool", "flag": "--assume-registry-owned" }, { "name": "apply", "type": "bool", "flag": "--apply" } ], "mutates": true, "human_authority": false, "outputs": { "format": "text" } },
+    "ade.record": { "who": "human", "effect": "write", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-ade.sh", "argv": ["record"], "args": [ { "name": "ade", "type": "id", "positional": true, "required": true }, { "name": "paths", "type": "path-list", "positional": true, "required": true }, { "name": "apply", "type": "bool", "flag": "--apply" } ], "mutates": true, "human_authority": false, "outputs": { "format": "text" } },
+
+    "template.list": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-template.sh", "argv": ["list", "--json"], "args": [ { "name": "from", "type": "path", "flag": "--from" } ], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "template-list" } },
+    "template.show": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-template.sh", "argv": ["show", "--json"], "args": [ { "name": "id", "type": "id", "positional": true, "required": true }, { "name": "from", "type": "path", "flag": "--from" } ], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "template" } },
+    "template.materialize": { "who": "human", "effect": "write", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-template.sh", "argv": ["materialize"], "args": [ { "name": "id", "type": "id", "positional": true, "required": true }, { "name": "from", "type": "path", "flag": "--from" }, { "name": "apply", "type": "bool", "flag": "--apply" } ], "mutates": true, "human_authority": false, "outputs": { "format": "text" } },
+
+    "artifact.next-id": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-project.sh", "argv": ["next-id", "--json"], "args": [ { "name": "kind", "type": "enum", "values": ["adr", "epic", "story", "run"], "flag": "--kind", "required": true }, { "name": "requested", "type": "id", "flag": "--requested" } ], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "next-id" } },
+    "maintain": { "who": "agent", "effect": "write", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-maintain.sh", "argv": [], "args": [ { "name": "verbose", "type": "bool", "flag": "--verbose" } ], "mutates": true, "human_authority": false, "outputs": { "format": "text" } },
+    "methodology.profile.get": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-project.sh", "argv": ["profile", "get", "--json"], "args": [], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "methodology-profile" } },
+    "methodology.profile.set": { "who": "human", "effect": "write", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-project.sh", "argv": ["profile", "set"], "args": [ { "name": "profile", "type": "enum", "values": ["light", "medium", "hard", "team"], "flag": "--profile" }, { "name": "language", "type": "enum", "values": ["en", "es"], "flag": "--language" }, { "name": "adr", "type": "string", "flag": "--adr" }, { "name": "apply", "type": "bool", "flag": "--apply" } ], "mutates": true, "human_authority": false, "outputs": { "format": "text" } },
+
+    "method.list": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-method.sh", "argv": ["list", "--json"], "args": [ { "name": "question", "type": "enum", "values": ["development", "start"], "flag": "--question" }, { "name": "lang", "type": "enum", "values": ["en", "es"], "flag": "--lang" } ], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "method-catalog" } },
+    "method.show": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-method.sh", "argv": ["show", "--json"], "args": [ { "name": "id", "type": "id", "positional": true, "required": true } ], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "method-pack" } },
+    "method.select": { "who": "human", "effect": "write", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-method.sh", "argv": ["select"], "args": [ { "name": "style", "type": "list", "flag": "--style" }, { "name": "start", "type": "id", "flag": "--start" }, { "name": "by", "type": "string", "flag": "--by" }, { "name": "apply", "type": "bool", "flag": "--apply" } ], "mutates": true, "human_authority": false, "outputs": { "format": "text" } },
+    "method.get": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-method.sh", "argv": ["get", "--json"], "args": [], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "method-state" } },
+    "method.lock": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-method.sh", "argv": ["lock", "--json"], "args": [], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "method-lock" } },
+    "method.check": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-method.sh", "argv": ["check", "--json"], "args": [ { "name": "pre_freeze", "type": "bool", "flag": "--pre-freeze" } ], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "method-check" } },
+    "method.rules": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-method.sh", "argv": ["rules", "--json"], "args": [], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "method-rules" } },
+    "method.catalog": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-method.sh", "argv": ["catalog", "--json"], "args": [], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "method-catalog-check" } },
+
+    "delivery.questions": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-delivery.sh", "argv": ["questions", "--json"], "args": [{ "name": "lang", "type": "enum", "flag": "--lang", "values": ["es", "en"] }], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "delivery-questions" } },
+    "delivery.get": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-delivery.sh", "argv": ["get", "--json"], "args": [], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "delivery-state" } },
+    "delivery.select": { "who": "human", "effect": "write", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-delivery.sh", "argv": ["select"], "args": [{ "name": "who", "type": "id", "flag": "--who" }, { "name": "lanes", "type": "id", "flag": "--lanes" }, { "name": "horizon", "type": "id", "flag": "--horizon" }, { "name": "pace", "type": "id", "flag": "--pace" }, { "name": "preset", "type": "id", "flag": "--preset" }, { "name": "scope_cap", "type": "id", "flag": "--scope-cap" }, { "name": "scope_min", "type": "id", "flag": "--scope-min" }, { "name": "growth_pct", "type": "id", "flag": "--growth-pct" }, { "name": "rebase", "type": "bool", "flag": "--rebase" }, { "name": "priority", "type": "id", "flag": "--priority" }, { "name": "third_party", "type": "id", "flag": "--third-party" }, { "name": "restrictions", "type": "string", "flag": "--restrictions" }, { "name": "epic_cap", "type": "string", "flag": "--epic-cap" }, { "name": "team", "type": "string", "flag": "--team" }, { "name": "by", "type": "string", "flag": "--by" }, { "name": "apply", "type": "bool", "flag": "--apply" }], "mutates": true, "human_authority": false, "outputs": { "format": "text" } },
+    "delivery.plan": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-delivery.sh", "argv": ["plan", "--json"], "args": [{ "name": "lanes", "type": "bool", "flag": "--lanes" }], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "delivery-plan" } },
+    "delivery.size": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-delivery.sh", "argv": ["size", "--json"], "args": [{ "name": "lang", "type": "enum", "flag": "--lang", "values": ["es", "en"] }], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "delivery-size" } },
+    "delivery.report": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-delivery.sh", "argv": ["report", "--json"], "args": [{ "name": "epic", "type": "id", "flag": "--epic" }], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "delivery-report" } },
+    "delivery.check": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-delivery.sh", "argv": ["check", "--json"], "args": [{ "name": "pre_freeze", "type": "bool", "flag": "--pre-freeze" }], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "delivery-check" } },
+    "idea.add": { "who": "human", "effect": "write", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-idea.sh", "argv": ["add"], "args": [ { "name": "text", "type": "string", "positional": true }, { "name": "file", "type": "path", "flag": "--file" }, { "name": "apply", "type": "bool", "flag": "--apply" } ], "mutates": true, "human_authority": true, "outputs": { "format": "text" } },
+    "idea.triage": { "who": "agent", "effect": "write", "doors": ["mcp"], "version": 1, "implementation": ".gtt/scripts/gtt-idea.sh", "argv": ["triage"], "args": [ { "name": "idea", "type": "id", "positional": true, "required": true }, { "name": "result", "type": "enum", "values": ["covered", "converted", "non-goal", "ask"], "flag": "--result", "required": true }, { "name": "to", "type": "string", "flag": "--to", "required": true }, { "name": "apply", "type": "bool", "flag": "--apply" } ], "mutates": true, "human_authority": false, "outputs": { "format": "text" } },
+    "idea.park": { "who": "human", "effect": "write", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-idea.sh", "argv": ["park"], "args": [ { "name": "idea", "type": "id", "positional": true, "required": true }, { "name": "apply", "type": "bool", "flag": "--apply" } ], "mutates": true, "human_authority": true, "outputs": { "format": "text" } },
+    "idea.drop": { "who": "human", "effect": "write", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-idea.sh", "argv": ["drop"], "args": [ { "name": "idea", "type": "id", "positional": true, "required": true }, { "name": "apply", "type": "bool", "flag": "--apply" } ], "mutates": true, "human_authority": true, "outputs": { "format": "text" } },
+    "idea.list": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-idea.sh", "argv": ["list", "--json"], "args": [ { "name": "all", "type": "bool", "flag": "--all" } ], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "ideas" } },
+
+    "inbox.add": { "who": "human", "effect": "write", "doors": ["sonar"],"version": 1, "implementation": ".gtt/scripts/gtt-inbox.sh", "argv": ["add"], "args": [{"name": "text", "type": "string", "positional": true}, {"name": "file", "type": "path", "flag": "--file"}, {"name": "type", "type": "enum", "values": ["idea", "solicitud"], "flag": "--type"}, {"name": "change", "type": "string", "flag": "--change"}, {"name": "reason", "type": "string", "flag": "--reason"}, {"name": "trigger", "type": "string", "flag": "--trigger"}, {"name": "scope", "type": "string", "flag": "--scope"}, {"name": "impact", "type": "string", "flag": "--impact"}, {"name": "risk", "type": "string", "flag": "--risk"}, {"name": "priority", "type": "string", "flag": "--priority"}, {"name": "now", "type": "bool", "flag": "--now"}, {"name": "by", "type": "string", "flag": "--by"}, {"name": "about", "type": "string", "flag": "--about"}, {"name": "via", "type": "string", "flag": "--via"}, {"name": "apply", "type": "bool", "flag": "--apply"}], "mutates": true, "human_authority": true, "outputs": {"format": "text"}, "alias": ["idea.add"]},
+    "inbox.propose": { "who": "agent", "effect": "write", "doors": ["mcp"],"version": 1, "implementation": ".gtt/scripts/gtt-inbox.sh", "argv": ["propose"], "args": [{"name": "file", "type": "path", "flag": "--file", "required": true}, {"name": "level", "type": "enum", "values": ["arch", "spec", "scope", "non-goal"], "flag": "--level", "required": true}, {"name": "form", "type": "string", "flag": "--form"}, {"name": "origin", "type": "string", "flag": "--origin"}, {"name": "title", "type": "string", "flag": "--title"}, {"name": "slug", "type": "string", "flag": "--slug"}, {"name": "apply", "type": "bool", "flag": "--apply"}, {"name": "via", "type": "string", "flag": "--via"}, {"name": "ade", "type": "string", "flag": "--ade"}], "mutates": true, "human_authority": false, "outputs": {"format": "text"}},
+    "inbox.triage": { "who": "agent", "effect": "write", "doors": ["mcp"],"version": 1, "implementation": ".gtt/scripts/gtt-inbox.sh", "argv": ["triage"], "args": [{"name": "ref", "type": "id", "positional": true, "required": true}, {"name": "result", "type": "enum", "values": ["work", "covered", "spec", "arch", "scope", "non-goal", "ask", "incorporated"], "flag": "--result", "required": true}, {"name": "to", "type": "string", "flag": "--to", "required": true}, {"name": "apply", "type": "bool", "flag": "--apply"}, {"name": "via", "type": "string", "flag": "--via"}, {"name": "ade", "type": "string", "flag": "--ade"}], "mutates": true, "human_authority": false, "outputs": {"format": "text"}, "alias": ["idea.triage"]},
+    "inbox.supersede": { "who": "agent", "effect": "write", "doors": ["mcp"],"version": 1, "implementation": ".gtt/scripts/gtt-inbox.sh", "argv": ["supersede"], "args": [{"name": "ref", "type": "id", "positional": true, "required": true}, {"name": "file", "type": "path", "flag": "--file", "required": true}, {"name": "level", "type": "enum", "values": ["arch", "spec", "scope", "non-goal"], "flag": "--level", "required": true}, {"name": "form", "type": "string", "flag": "--form"}, {"name": "origin", "type": "string", "flag": "--origin"}, {"name": "title", "type": "string", "flag": "--title"}, {"name": "slug", "type": "string", "flag": "--slug"}, {"name": "apply", "type": "bool", "flag": "--apply"}, {"name": "via", "type": "string", "flag": "--via"}, {"name": "ade", "type": "string", "flag": "--ade"}], "mutates": true, "human_authority": false, "outputs": {"format": "text"}},
+    "inbox.park": { "who": "human", "effect": "write", "doors": ["sonar"],"version": 1, "implementation": ".gtt/scripts/gtt-inbox.sh", "argv": ["park"], "args": [{"name": "ref", "type": "id", "positional": true, "required": true}, {"name": "reason", "type": "string", "flag": "--reason"}, {"name": "apply", "type": "bool", "flag": "--apply"}], "mutates": true, "human_authority": true, "outputs": {"format": "text"}, "alias": ["idea.park"]},
+    "inbox.reopen": { "who": "human", "effect": "write", "doors": ["sonar"],"version": 1, "implementation": ".gtt/scripts/gtt-inbox.sh", "argv": ["reopen"], "args": [{"name": "ref", "type": "id", "positional": true, "required": true}, {"name": "apply", "type": "bool", "flag": "--apply"}], "mutates": true, "human_authority": true, "outputs": {"format": "text"}},
+    "inbox.reject": { "who": "human", "effect": "write", "doors": ["sonar"],"version": 1, "implementation": ".gtt/scripts/gtt-inbox.sh", "argv": ["reject"], "args": [{"name": "ref", "type": "id", "positional": true, "required": true}, {"name": "reason", "type": "string", "flag": "--reason"}, {"name": "apply", "type": "bool", "flag": "--apply"}], "mutates": true, "human_authority": true, "outputs": {"format": "text"}},
+    "inbox.drop": { "who": "human", "effect": "write", "doors": ["sonar"],"version": 1, "implementation": ".gtt/scripts/gtt-inbox.sh", "argv": ["drop"], "args": [{"name": "ref", "type": "id", "positional": true, "required": true}, {"name": "reason", "type": "string", "flag": "--reason"}, {"name": "apply", "type": "bool", "flag": "--apply"}], "mutates": true, "human_authority": true, "outputs": {"format": "text"}, "alias": ["idea.drop"]},
+    "inbox.priority": { "who": "human", "effect": "write", "doors": ["sonar"],"version": 1, "implementation": ".gtt/scripts/gtt-inbox.sh", "argv": ["priority"], "args": [{"name": "ref", "type": "id", "positional": true, "required": true}, {"name": "priority", "type": "enum", "values": ["urgent", "normal", "low", "urgente", "baja"], "positional": true, "required": true}, {"name": "apply", "type": "bool", "flag": "--apply"}], "mutates": true, "human_authority": true, "outputs": {"format": "text"}},
+    "inbox.list": { "who": "any", "effect": "read", "doors": [],"version": 1, "implementation": ".gtt/scripts/gtt-inbox.sh", "argv": ["list", "--json"], "args": [{"name": "all", "type": "bool", "flag": "--all"}, {"name": "origin", "type": "enum", "values": ["human", "agent"], "flag": "--origin"}, {"name": "stage", "type": "string", "flag": "--stage"}], "mutates": false, "human_authority": false, "outputs": {"format": "json", "contract": "inbox"}},
+    "inbox.show": { "who": "any", "effect": "read", "doors": [],"version": 1, "implementation": ".gtt/scripts/gtt-inbox.sh", "argv": ["show", "--json"], "args": [{"name": "ref", "type": "id", "positional": true, "required": true}], "mutates": false, "human_authority": false, "outputs": {"format": "json", "contract": "inbox-entry"}},
+    "adr.new": { "who": "human", "effect": "write", "doors": ["sonar"],"version": 1, "implementation": ".gtt/scripts/gtt-inbox.sh", "argv": ["adr-new"], "args": [{"name": "title", "type": "string", "positional": true, "required": true}, {"name": "file", "type": "path", "flag": "--file"}, {"name": "by", "type": "string", "flag": "--by"}, {"name": "apply", "type": "bool", "flag": "--apply"}], "mutates": true, "human_authority": true, "outputs": {"format": "text"}},
+    "adr.adopt": { "who": "human", "effect": "ratify", "doors": ["sonar"],"version": 1, "implementation": ".gtt/scripts/gtt-inbox.sh", "argv": ["adr-adopt"], "args": [{"name": "file", "type": "path", "positional": true, "required": true}, {"name": "by", "type": "string", "flag": "--by"}, {"name": "apply", "type": "bool", "flag": "--apply"}, {"name": "dry_sha", "type": "string", "flag": "--dry-sha"}], "mutates": true, "human_authority": true, "outputs": {"format": "text"}},
+    "inbox.reconcile": { "who": "agent", "effect": "write", "doors": [],"version": 1, "implementation": ".gtt/scripts/gtt-inbox.sh", "argv": ["reconcile", "--json"], "args": [{"name": "session", "type": "bool", "flag": "--session"}, {"name": "dry_run", "type": "bool", "flag": "--dry-run"}, {"name": "apply", "type": "bool", "flag": "--apply"}], "mutates": true, "human_authority": false, "outputs": {"format": "json", "contract": "inbox-reconcile"}},
+    "inbox.adr-hand": { "who": "any", "effect": "read", "doors": [],"version": 1, "implementation": ".gtt/scripts/gtt-inbox.sh", "argv": ["adr-hand", "--json"], "args": [], "mutates": false, "human_authority": false, "outputs": {"format": "json", "contract": "inbox-adr-hand"}},
+    "inbox.migrate": { "who": "human", "effect": "write", "doors": [],"version": 1, "implementation": ".gtt/scripts/gtt-inbox.sh", "argv": ["migrate"], "args": [{"name": "apply", "type": "bool", "flag": "--apply"}], "mutates": true, "human_authority": true, "outputs": {"format": "text"}},
+    "sonar.render": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-sonar.sh", "argv": ["render"], "args": [ { "name": "served", "type": "bool", "flag": "--served" }, { "name": "quiet", "type": "bool", "flag": "--quiet" }, { "name": "out", "type": "path", "flag": "--out" }, { "name": "fonts", "type": "path", "flag": "--fonts" }, { "name": "files", "type": "path-list", "positional": true } ], "mutates": false, "human_authority": false, "outputs": { "format": "text" } },
+    "sonar.snapshot": { "who": "any", "effect": "read", "doors": ["sonar", "mcp"], "version": 1, "implementation": ".gtt/scripts/gtt-sonar.sh", "argv": ["snapshot", "--json"], "args": [ { "name": "docs", "type": "bool", "flag": "--docs" } ], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "sonar-snapshot", "schema": ".gtt/contract/schemas/sonar.snapshot.v1.schema.json"} },
+    "sonar.prefs": { "who": "human", "effect": "write", "doors": ["sonar"], "version": 1, "implementation": ".gtt/scripts/gtt-sonar.sh", "argv": ["prefs"], "args": [ { "name": "set", "type": "string", "flag": "--set" }, { "name": "apply", "type": "bool", "flag": "--apply" } ], "mutates": true, "human_authority": false, "outputs": { "format": "text" } },
+    "agent.queue": {"who": "any", "effect": "read", "doors": ["mcp"], "version": 1, "implementation": ".gtt/scripts/gtt-findings.sh", "argv": ["queue", "--json"], "args": [], "mutates": false, "human_authority": false, "outputs": {"format": "json"}},
+    "findings.list": { "who": "any", "effect": "read", "doors": ["mcp"], "version": 1, "implementation": ".gtt/scripts/gtt-findings.sh", "argv": ["list", "--json"], "args": [{"name": "plane", "type": "enum", "values": ["definition", "governance", "delivery", "code"], "flag": "--plane"}, {"name": "owner", "type": "enum", "values": ["human", "agent"], "flag": "--owner"}, {"name": "level", "type": "enum", "values": ["notice", "warning", "blocking"], "flag": "--level"}, {"name": "ref", "type": "string", "flag": "--ref"}], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "findings-list" } },
+    "code.map": { "who": "any", "effect": "read", "doors": ["mcp"], "version": 1, "implementation": ".gtt/scripts/gtt-code.sh", "argv": ["map", "--json", "--cached"], "args": [ { "name": "epic", "type": "id", "flag": "--epic" }, { "name": "story", "type": "id", "flag": "--story" }, { "name": "since", "type": "string", "flag": "--since" } ], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "code-map" } },
+    "backlog.set": { "who": "human", "effect": "write", "doors": ["sonar"], "version": 1, "implementation": ".gtt/scripts/gtt-backlog.sh", "argv": ["set"], "args": [ { "name": "ref", "type": "id", "positional": true, "required": true }, { "name": "sha", "type": "string", "flag": "--sha", "required": true }, { "name": "fields", "type": "string", "flag": "--fields", "required": true }, { "name": "via", "type": "string", "flag": "--via" }, { "name": "apply", "type": "bool", "flag": "--apply" } ], "mutates": true, "human_authority": true, "outputs": { "format": "json", "contract": "backlog-set" } },
+    "delivery.summary": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-delivery.sh", "argv": ["summary"], "args": [], "mutates": false, "human_authority": false, "outputs": { "format": "text" } },
+    "run.list": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-run.sh", "argv": ["list", "--json"], "args": [], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "run-list" } },
+    "run.check": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-run.sh", "argv": ["check", "--json"], "args": [{ "name": "run", "type": "id", "positional": true }], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "run-check" } },
+    "run.new": { "who": "agent", "effect": "write", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-run.sh", "argv": ["new", "--json"], "args": [{ "name": "slug", "type": "id", "positional": true, "required": true }, { "name": "origin", "type": "string", "flag": "--origin" }, { "name": "set", "type": "string", "flag": "--set" }, { "name": "epic", "type": "id", "flag": "--epic" }, { "name": "apply", "type": "bool", "flag": "--apply" }], "mutates": true, "human_authority": false, "outputs": { "format": "json", "contract": "run-new" } },
+    "run.generate": { "who": "agent", "effect": "write", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-run.sh", "argv": ["generate", "--json"], "args": [{ "name": "run", "type": "id", "positional": true, "required": true }, { "name": "apply", "type": "bool", "flag": "--apply" }], "mutates": true, "human_authority": false, "outputs": { "format": "json", "contract": "run-generate" } },
+    "run.execute": { "who": "human", "effect": "ratify", "doors": ["sonar"], "version": 1, "attach": true, "implementation": ".gtt/scripts/gtt-run.sh", "argv": ["execute", "--confirmed-by-human"], "args": [{ "name": "run", "type": "id", "positional": true, "required": true }, { "name": "via", "type": "string", "flag": "--via" }, { "name": "apply", "type": "bool", "flag": "--confirmed" }, {"name": "dry", "type": "bool", "flag": "--dry"}, {"name": "dry_sha", "type": "string", "flag": "--dry-sha"}], "mutates": true, "human_authority": true, "outputs": { "format": "text" } },
+    "pending.list": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-pending.sh", "argv": ["list", "--json"], "args": [ { "name": "all", "type": "bool", "flag": "--all" } ], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "pending-list" } },
+    "pending.check": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-pending.sh", "argv": ["check", "--json"], "args": [], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "pending-check" } },
+    "pending.answer": { "who": "human", "effect": "write", "doors": ["sonar"], "version": 1, "implementation": ".gtt/scripts/gtt-pending.sh", "argv": ["answer", "--confirmed-by-human"], "args": [ { "name": "ref", "type": "string", "positional": true, "required": true }, { "name": "reply", "type": "string", "positional": true }, { "name": "via", "type": "string", "flag": "--via" }, { "name": "apply", "type": "bool", "flag": "--confirmed" } ], "mutates": true, "human_authority": true, "outputs": { "format": "text" } },
+
+    "change.request": { "who": "human", "effect": "write", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-inbox.sh", "argv": ["add", "--type", "solicitud", "--now"], "args": [ { "name": "change", "type": "string", "flag": "--change", "required": true }, { "name": "reason", "type": "string", "flag": "--reason", "required": true }, { "name": "trigger", "type": "string", "flag": "--trigger" }, { "name": "scope", "type": "string", "flag": "--scope" }, { "name": "impact", "type": "string", "flag": "--impact" }, { "name": "risk", "type": "string", "flag": "--risk" }, { "name": "priority", "type": "enum", "values": ["critical", "high", "medium", "low", "urgent", "normal"], "flag": "--priority" }, { "name": "by", "type": "string", "flag": "--by" }, { "name": "apply", "type": "bool", "flag": "--apply" } ], "mutates": true, "human_authority": true, "outputs": { "format": "text" } },
+    "change.state": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-change.sh", "argv": ["state", "--json"], "args": [], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "change-request" } },
+    "proposal.list": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-change.sh", "argv": ["proposals", "--json"], "args": [], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "proposals" } },
+    "proposal.show": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-change.sh", "argv": ["show", "--json"], "args": [ { "name": "proposal", "type": "id", "positional": true, "required": true } ], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "proposal" } },
+    "proposal.withdraw": { "who": "human", "effect": "write", "doors": ["sonar"], "version": 1, "implementation": ".gtt/scripts/gtt-change.sh", "argv": ["withdraw"], "args": [ { "name": "proposal", "type": "id", "positional": true, "required": true }, { "name": "by", "type": "string", "flag": "--by" }, { "name": "apply", "type": "bool", "flag": "--apply" } ], "mutates": true, "human_authority": true, "outputs": { "format": "text" } },
+    "epic.approve": { "who": "human", "effect": "ratify", "doors": ["sonar"], "version": 1, "implementation": ".gtt/scripts/gtt-approve.sh", "argv": ["--non-interactive"], "args": [ { "name": "epic", "type": "id", "positional": true, "required": true }, { "name": "by", "type": "string", "flag": "--by" }, { "name": "apply", "type": "bool", "flag": "--confirmed" } , {"name": "dry_sha", "type": "string", "flag": "--dry-sha"}], "mutates": true, "human_authority": true, "outputs": { "format": "text" } },
+    "promotion.apply": { "who": "human", "effect": "ratify", "doors": ["sonar"], "version": 1, "implementation": ".gtt/scripts/gtt-promote.sh", "argv": ["--non-interactive"], "args": [ { "name": "set", "type": "id", "positional": true, "required": true }, { "name": "apply", "type": "bool", "flag": "--confirmed" } , {"name": "dry_sha", "type": "string", "flag": "--dry-sha"}], "mutates": true, "human_authority": true, "outputs": { "format": "text" } },
+    "promotion.preflight": { "who": "any", "effect": "read", "doors": [],"version": 1, "implementation": ".gtt/scripts/gtt-preflight.sh", "argv": [], "args": [{"name": "set", "type": "id", "positional": true}, {"name": "approve", "type": "list", "flag": "--approve"}, {"name": "json", "type": "bool", "flag": "--json"}], "mutates": false, "human_authority": false, "outputs": {"format": "text"}},
+    "story.set": {"who": "agent", "effect": "write", "doors": ["mcp"], "version": 1, "implementation": ".gtt/scripts/gtt-agent.sh", "argv": ["story-set"], "args": [{"name": "ref", "type": "id", "positional": true, "required": true}, {"name": "sha", "type": "string", "flag": "--sha", "required": true}, {"name": "fields", "type": "string", "flag": "--fields", "required": true}, {"name": "via", "type": "string", "flag": "--via"}, {"name": "ade", "type": "string", "flag": "--ade"}, {"name": "apply", "type": "bool", "flag": "--apply"}], "mutates": true, "human_authority": false, "outputs": {"format": "json"}},
+    "story.add": {"who": "agent", "effect": "write", "doors": ["mcp"], "version": 1, "implementation": ".gtt/scripts/gtt-agent.sh", "argv": ["story-add"], "args": [{"name": "epic", "type": "id", "flag": "--epic", "required": true}, {"name": "title", "type": "string", "flag": "--title", "required": true}, {"name": "estimate", "type": "string", "flag": "--estimate"}, {"name": "implements", "type": "string", "flag": "--implements"}, {"name": "done_when", "type": "string", "flag": "--done-when"}, {"name": "blocked_by", "type": "string", "flag": "--blocked-by"}, {"name": "status", "type": "enum", "flag": "--status", "values": ["Planned", "In Progress", "Blocked", "Done", "Cancelled"]}, {"name": "origin", "type": "string", "flag": "--origin"}, {"name": "via", "type": "string", "flag": "--via"}, {"name": "ade", "type": "string", "flag": "--ade"}, {"name": "apply", "type": "bool", "flag": "--apply"}], "mutates": true, "human_authority": false, "outputs": {"format": "json"}},
+    "pending.ask": {"who": "agent", "effect": "write", "doors": ["mcp"], "version": 1, "implementation": ".gtt/scripts/gtt-pending.sh", "argv": ["ask"], "args": [{"name": "spec", "type": "string", "flag": "--spec", "required": true}, {"name": "via", "type": "string", "flag": "--via"}, {"name": "ade", "type": "string", "flag": "--ade"}, {"name": "apply", "type": "bool", "flag": "--apply"}], "mutates": true, "human_authority": false, "outputs": {"format": "text"}},
+    "pending.decide": {"who": "agent", "effect": "write", "doors": ["mcp"], "version": 1, "implementation": ".gtt/scripts/gtt-pending.sh", "argv": ["decide"], "args": [{"name": "spec", "type": "string", "flag": "--spec", "required": true}, {"name": "via", "type": "string", "flag": "--via"}, {"name": "ade", "type": "string", "flag": "--ade"}, {"name": "apply", "type": "bool", "flag": "--apply"}], "mutates": true, "human_authority": false, "outputs": {"format": "text"}},
+    "pending.done": {"who": "agent", "effect": "write", "doors": ["mcp"], "version": 1, "implementation": ".gtt/scripts/gtt-pending.sh", "argv": ["done"], "args": [{"name": "ref", "type": "string", "positional": true, "required": true}, {"name": "where", "type": "string", "flag": "--in", "required": true}, {"name": "via", "type": "string", "flag": "--via"}, {"name": "ade", "type": "string", "flag": "--ade"}, {"name": "apply", "type": "bool", "flag": "--apply"}], "mutates": true, "human_authority": false, "outputs": {"format": "text"}},
+    "run.plan": {"who": "agent", "effect": "write", "doors": ["mcp"], "version": 1, "implementation": ".gtt/scripts/gtt-run.sh", "argv": ["plan"], "args": [{"name": "spec", "type": "string", "flag": "--spec", "required": true}, {"name": "via", "type": "string", "flag": "--via"}, {"name": "ade", "type": "string", "flag": "--ade"}, {"name": "apply", "type": "bool", "flag": "--apply"}], "mutates": true, "human_authority": false, "outputs": {"format": "json"}},
+    "promotion.last": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-change.sh", "argv": ["last", "--json"], "args": [], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "last-promotion" } },
+    "promotion.undo": { "who": "human", "effect": "ratify", "doors": ["sonar"], "version": 1, "implementation": ".gtt/scripts/gtt-change.sh", "argv": ["undo"], "args": [ { "name": "set", "type": "id", "positional": true }, { "name": "apply", "type": "bool", "flag": "--apply" } , {"name": "dry_sha", "type": "string", "flag": "--dry-sha"}], "mutates": true, "human_authority": true, "outputs": { "format": "text" } },
+    "session.next-action": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-project.sh", "argv": ["next-action", "--json"], "args": [], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "next-action" } },
+
+    "source.select": { "who": "human", "effect": "write", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-project.sh", "argv": ["source", "select"], "args": [ { "name": "path", "type": "path", "flag": "--path", "required": true }, { "name": "type", "type": "enum", "values": ["design-document", "requirements", "architecture", "brief", "other"], "flag": "--type", "required": true }, { "name": "version", "type": "string", "flag": "--version" }, { "name": "by", "type": "string", "flag": "--by" }, { "name": "apply", "type": "bool", "flag": "--apply" } ], "mutates": true, "human_authority": false, "outputs": { "format": "text" } },
+    "source.add": { "who": "human", "effect": "write", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-source.sh", "argv": ["add"], "args": [ { "name": "file", "type": "path", "positional": true, "required": true }, { "name": "id", "type": "id", "flag": "--id", "required": true }, { "name": "authority", "type": "enum", "values": ["primary", "secondary", "reference", "evidence"], "flag": "--authority" }, { "name": "text", "type": "path", "flag": "--text" }, { "name": "apply", "type": "bool", "flag": "--apply" } ], "mutates": true, "human_authority": false, "outputs": { "format": "text" } },
+    "source.adopt": { "who": "human", "effect": "write", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-source.sh", "argv": ["adopt"], "args": [ { "name": "file", "type": "path", "positional": true, "required": true }, { "name": "id", "type": "id", "flag": "--id", "required": true }, { "name": "copy", "type": "bool", "flag": "--copy" }, { "name": "apply", "type": "bool", "flag": "--apply" } ], "mutates": true, "human_authority": false, "outputs": { "format": "text" } },
+    "source.verify": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-source.sh", "argv": ["verify"], "args": [], "mutates": false, "human_authority": false, "outputs": { "format": "text" } },
+    "source.registry": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-source.sh", "argv": ["list", "--json"], "args": [], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "sources" } },
+    "design.scaffold": { "who": "agent", "effect": "write", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-design.sh", "argv": ["scaffold"], "args": [ { "name": "epic", "type": "id", "positional": true, "required": true }, { "name": "apply", "type": "bool", "flag": "--apply" } ], "mutates": true, "human_authority": false, "outputs": { "format": "text" } },
+    "design.check": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-design.sh", "argv": ["check", "--json"], "args": [], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "design" } },
+    "design.coverage": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-design.sh", "argv": ["coverage", "--json"], "args": [], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "design" } },
+    "source.list": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-project.sh", "argv": ["source", "list", "--json"], "args": [], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "initial-sources" } },
+
+    "validation.run": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-project.sh", "argv": ["validation", "--json"], "args": [], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "validation" } },
+    "contract.check": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-contract.sh", "argv": ["check", "--json"], "args": [], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "contract-check" } },
+    "status": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-project.sh", "argv": ["status", "--json"], "args": [ { "name": "with_validation", "type": "bool", "flag": "--with-validation" } ], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "status" } },
+    "freeze": { "who": "human", "effect": "ratify", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-freeze.sh", "argv": [], "args": [ { "name": "check", "type": "bool", "flag": "--check" } ], "mutates": true, "human_authority": true, "outputs": { "format": "text" } },
+
+    "observe": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-observe.sh", "argv": ["observe", "--json"], "args": [ { "name": "dry_run", "type": "bool", "flag": "--dry-run" } ], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "observation" } },
+    "observe.check": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-observe.sh", "argv": ["check", "--json", "--dry-run"], "args": [ { "name": "strict", "type": "bool", "flag": "--strict" } ], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "observation" } },
+    "governance.backlog": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-observe.sh", "argv": ["backlog", "--json"], "args": [ { "name": "all", "type": "bool", "flag": "--all" } ], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "governance-backlog" } },
+    "governance.boundaries": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-observe.sh", "argv": ["boundaries", "--json"], "args": [], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "boundaries" } },
+    "governance.baseline": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-observe.sh", "argv": ["baseline", "--json"], "args": [], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "freeze-baseline" } },
+    "governance.accept": { "who": "human", "effect": "write", "doors": ["sonar"], "version": 1, "implementation": ".gtt/scripts/gtt-observe.sh", "argv": ["accept"], "args": [ { "name": "id", "type": "id", "positional": true, "required": true }, { "name": "by", "type": "string", "flag": "--by", "required": true }, { "name": "note", "type": "string", "flag": "--note" }, { "name": "apply", "type": "bool", "flag": "--apply" } ], "mutates": true, "human_authority": true, "outputs": { "format": "text" } },
+    "governance.reject": { "who": "human", "effect": "write", "doors": ["sonar"], "version": 1, "implementation": ".gtt/scripts/gtt-observe.sh", "argv": ["reject"], "args": [ { "name": "id", "type": "id", "positional": true, "required": true }, { "name": "by", "type": "string", "flag": "--by", "required": true }, { "name": "note", "type": "string", "flag": "--note" }, { "name": "apply", "type": "bool", "flag": "--apply" } ], "mutates": true, "human_authority": true, "outputs": { "format": "text" } },
+    "governance.defer": { "who": "human", "effect": "write", "doors": ["sonar"], "version": 1, "implementation": ".gtt/scripts/gtt-observe.sh", "argv": ["defer"], "args": [ { "name": "id", "type": "id", "positional": true, "required": true }, { "name": "by", "type": "string", "flag": "--by", "required": true }, { "name": "note", "type": "string", "flag": "--note" }, { "name": "apply", "type": "bool", "flag": "--apply" } ], "mutates": true, "human_authority": true, "outputs": { "format": "text" } },
+    "workflow.get": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-workflow.sh", "argv": ["get", "--json"], "args": [], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "workflow" } },
+    "review": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-review.sh", "argv": ["--json"], "args": [ { "name": "gate", "type": "bool", "flag": "--gate" } ], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "review" } },
+    "review.text": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-review.sh", "argv": [], "args": [ { "name": "files", "type": "bool", "flag": "--files" }, { "name": "gate", "type": "bool", "flag": "--gate" } ], "mutates": false, "human_authority": false, "outputs": { "format": "text" } },
+    "checkpoint": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-checkpoint.sh", "argv": [], "args": [ { "name": "quiet", "type": "bool", "flag": "--quiet" } ], "mutates": false, "human_authority": false, "outputs": { "format": "text" } },
+    "session-context": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-project.sh", "argv": ["session", "--json"], "args": [], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "session" } },
+    "session-context.text": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-session-context.sh", "argv": [], "args": [], "mutates": false, "human_authority": false, "outputs": { "format": "text" } },
+
+    "export-policy": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-project.sh", "argv": ["export-policy", "--json"], "args": [], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "export-policy" } },
+    "clean.plan": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-project.sh", "argv": ["clean-plan", "--json"], "args": [], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "clean-plan" } },
+
+    "recovery.snapshot": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-project.sh", "argv": ["recovery", "snapshot"], "args": [ { "name": "output", "type": "path", "flag": "--output" } ], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "recovery-snapshot" } },
+    "recovery.restore": { "who": "human", "effect": "write", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-project.sh", "argv": ["recovery", "restore"], "args": [ { "name": "snapshot", "type": "path", "flag": "--snapshot", "required": true }, { "name": "from", "type": "path", "flag": "--from" }, { "name": "apply", "type": "bool", "flag": "--apply" } ], "mutates": true, "human_authority": false, "outputs": { "format": "text" } },
+
+    "guard.validate": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-check-protection.sh", "argv": [], "args": [], "mutates": false, "human_authority": false, "outputs": { "format": "text" } },
+    "guard.sync": { "who": "agent", "effect": "write", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-guard-sync.sh", "argv": [], "args": [], "mutates": true, "human_authority": false, "outputs": { "format": "text" } },
+
+    "domain.check": { "who": "human", "effect": "write", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-domain-migrate.sh", "argv": ["check", "--json"], "args": [ { "name": "from", "type": "string", "flag": "--from" }, { "name": "apply", "type": "bool", "flag": "--apply" } ], "mutates": true, "human_authority": false, "outputs": { "format": "json", "contract": "domain-status" } },
+    "consult.status": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-consult.sh", "argv": ["status"], "args": [], "mutates": false, "human_authority": false, "outputs": { "format": "text" } },
+    "consult.seed": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-consult.sh", "argv": ["seed"], "args": [], "mutates": false, "human_authority": false, "outputs": { "format": "text" } },
+    "consult.batch": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-consult.sh", "argv": ["batch"], "args": [ { "name": "ref", "type": "string", "positional": true } ], "mutates": false, "human_authority": false, "outputs": { "format": "text" } },
+    "consult.set": { "who": "human", "effect": "write", "doors": ["sonar"], "version": 1, "implementation": ".gtt/scripts/gtt-consult.sh", "argv": ["set"], "args": [ { "name": "url", "type": "string", "positional": true, "required": true }, { "name": "apply", "type": "bool", "flag": "--apply" } ], "mutates": true, "human_authority": false, "outputs": { "format": "text" } },
+    "consult.clear": { "who": "human", "effect": "write", "doors": ["sonar"], "version": 1, "implementation": ".gtt/scripts/gtt-consult.sh", "argv": ["clear"], "args": [ { "name": "apply", "type": "bool", "flag": "--apply" } ], "mutates": true, "human_authority": false, "outputs": { "format": "text" } },
+    "consult.seen": { "who": "human", "effect": "write", "doors": ["sonar"], "version": 1, "implementation": ".gtt/scripts/gtt-consult.sh", "argv": ["seen"], "args": [ { "name": "apply", "type": "bool", "flag": "--apply" } ], "mutates": true, "human_authority": false, "outputs": { "format": "text" } },
+    "consult.answers": { "who": "agent", "effect": "write", "doors": ["sonar"], "version": 1, "implementation": ".gtt/scripts/gtt-consult.sh", "argv": ["answers"], "args": [ { "name": "text", "type": "string", "flag": "--text", "required": true }, { "name": "apply", "type": "bool", "flag": "--apply" } ], "mutates": true, "human_authority": false, "outputs": { "format": "text" } },
+    "notes.add": { "who": "human", "effect": "write", "doors": ["sonar"], "version": 1, "implementation": ".gtt/scripts/gtt-notes.sh", "argv": ["add"], "args": [ { "name": "topic", "type": "string", "flag": "--topic", "required": true }, { "name": "text", "type": "string", "flag": "--text" }, { "name": "file", "type": "path", "flag": "--file" }, { "name": "doc", "type": "string", "flag": "--doc" }, { "name": "ref", "type": "string", "flag": "--ref" }, { "name": "by", "type": "string", "flag": "--by" }, { "name": "via", "type": "string", "flag": "--via" }, { "name": "apply", "type": "bool", "flag": "--apply" } ], "mutates": true, "human_authority": false, "outputs": { "format": "text" } },
+    "notes.link": { "who": "human", "effect": "write", "doors": ["sonar"], "version": 1, "implementation": ".gtt/scripts/gtt-notes.sh", "argv": ["link"], "args": [ { "name": "topic", "type": "string", "flag": "--topic", "required": true }, { "name": "entry", "type": "string", "flag": "--entry", "required": true }, { "name": "idea", "type": "string", "flag": "--idea", "required": true }, { "name": "via", "type": "string", "flag": "--via" }, { "name": "apply", "type": "bool", "flag": "--apply" } ], "mutates": true, "human_authority": false, "outputs": { "format": "text" } },
+    "notes.list": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-notes.sh", "argv": ["list", "--json"], "args": [], "mutates": false, "human_authority": false, "outputs": { "format": "json" } },
+    "domain.status": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-domain-migrate.sh", "argv": ["status", "--json"], "args": [], "mutates": false, "human_authority": false, "outputs": { "format": "json", "contract": "domain-status" } },
+
+    "index": { "who": "agent", "effect": "write", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-index.sh", "argv": [], "args": [], "mutates": true, "human_authority": false, "outputs": { "format": "text" } },
+    "reconcile": { "who": "agent", "effect": "write", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-reconcile.sh", "argv": [], "args": [ { "name": "map", "type": "string", "flag": "--map" }, { "name": "retire", "type": "id", "flag": "--retire" }, { "name": "retire_missing", "type": "bool", "flag": "--retire-missing" }, { "name": "apply", "type": "bool", "flag": "--apply" } ], "mutates": true, "human_authority": false, "outputs": { "format": "text" } },
+    "query": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-query.sh", "argv": [], "args": [ { "name": "term", "type": "string", "positional": true, "required": true }, { "name": "show", "type": "bool", "flag": "--show" }, { "name": "deep", "type": "bool", "flag": "--deep" } ], "mutates": false, "human_authority": false, "outputs": { "format": "text" } },
+    "query.governance": { "who": "any", "effect": "read", "doors": [], "version": 1, "implementation": ".gtt/scripts/gtt-query.sh", "argv": ["--governance"], "args": [ { "name": "kind", "type": "enum", "values": ["open", "blocking", "resolved", "conflicts", "sources", "agreements"], "positional": true, "required": true } ], "mutates": false, "human_authority": false, "outputs": { "format": "text" } }
   }
- }
 }
