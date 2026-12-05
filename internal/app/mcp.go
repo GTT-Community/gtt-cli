@@ -28,8 +28,11 @@ const (
 	MCPNeedsCode     = "1.26"
 	// MCPNeedsWork is the Bootstrap release that offers the agent's work to its door.
 	MCPNeedsWork = "1.37"
-	findingsCap  = "findings.v1"
-	codeCap      = "code.v1"
+
+	// MCPNeedsSpecialists is the Bootstrap release that brings the specialists (their context, their verdicts, their drafts).
+	MCPNeedsSpecialists = "1.38"
+	findingsCap         = "findings.v1"
+	codeCap             = "code.v1"
 )
 
 // MCPArgs is what any tool may be asked; each tool reads the fields it declares.

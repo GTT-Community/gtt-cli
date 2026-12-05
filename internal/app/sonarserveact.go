@@ -18,6 +18,9 @@ var (
 	entryRef       = regexp.MustCompile(`^[A-Z]{2,6}-\d{1,6}$`)
 	observationRef = regexp.MustCompile(`^OBS-\d{1,6}$`)
 	setName        = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$`)
+	specialistRole = regexp.MustCompile(`^[a-z][a-z-]{1,24}$`)
+	dryShaShape    = regexp.MustCompile(`^[0-9a-f]{64}$`)
+	storyRef       = regexp.MustCompile(`^STORY-\d{1,6}$`)
 )
 
 // oneLineText is a field of a form as one line of at most max characters. A value that starts with a dash would read as a flag: it never does.
@@ -315,6 +318,24 @@ func (s *SonarServer) mapAct(q actRequest) (req ports.OperationRequest, cleanup 
 		}
 		delete(args, "via")
 		args["proposal"] = set
+	case "specialist.apply":
+		// Changing how a reviewer works for this project is the person's act, bound to the dry run they were shown: the
+		// draft is the one in the project and its sha is the one the page drew.
+		role, sha := strings.TrimSpace(q.text("role")), strings.ToLower(strings.TrimSpace(q.text("dry_sha")))
+		if !specialistRole.MatchString(role) || !dryShaShape.MatchString(sha) {
+			return req, cleanup, "role and dry_sha are needed"
+		}
+		delete(args, "via")
+		args["role"], args["dry_sha"], args["apply"] = role, sha, "true"
+	case "verdict.override":
+		story, reason := strings.TrimSpace(q.text("story")), oneLineText(q.text("reason"), 300)
+		if !storyRef.MatchString(story) || len([]rune(reason)) < 8 {
+			return req, cleanup, "story and a reason (at least 8 characters) are needed"
+		}
+		args["story"], args["reason"], args["apply"] = story, reason, "true"
+		if by := oneLineText(q.text("by"), 60); by != "" {
+			args["by"] = by
+		}
 	case "consult.clear", "consult.seen":
 		delete(args, "via") // the thread is the person's own state, not an act on the project
 		req.ConfirmedByHuman = false

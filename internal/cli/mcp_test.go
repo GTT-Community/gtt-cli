@@ -38,7 +38,7 @@ func TestMCPHandshakeListsTheReadingAndTheWorkingTools(t *testing.T) {
 	var got []string
 	for _, tool := range res.Tools {
 		got = append(got, tool.Name)
-		reading := tool.Name == app.ToolQueue // it only reads, and it is the first thing the agent's work takes
+		reading := tool.Name == app.ToolQueue || tool.Name == app.ToolSpecialistContext || tool.Name == app.ToolVerdicts // these only read
 		for _, r := range app.MCPReadTools {
 			reading = reading || r == tool.Name
 		}

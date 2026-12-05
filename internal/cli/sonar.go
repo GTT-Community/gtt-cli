@@ -15,6 +15,7 @@ import (
 // It generates a derived file and opens it; it never runs, writes or decides anything in a project.
 func sonarCmd(e *env) *cobra.Command {
 	var all, log, noOpen, static bool
+	var at string
 	var ro app.ResolveOptions
 	cmd := &cobra.Command{
 		Use:   "sonar [folder]",
@@ -31,7 +32,8 @@ func sonarCmd(e *env) *cobra.Command {
 			"Inside a project it shows that project. In a folder that holds projects (gtt sonar ~/dev) it finds every GTT project\n" +
 			"under it, to two levels, and shows them all: go to the folder, run it, and move between them in the page.\n\n" +
 			"gtt sonar --all    the repos of `gtt sonar list` when you keep one, else the projects found under this folder\n" +
-			"gtt sonar --log    the page opened on the latest activity",
+			"gtt sonar --log    the page opened on the latest activity\n" +
+			"gtt sonar --at PROP-042    the page opened on that card, with your session (EPIC-3, STORY-4, IDEA-2, REV-65, ASK-7, DEC-2, ADR-5, GAP-3)",
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) == 1 {
@@ -42,7 +44,7 @@ func sonarCmd(e *env) *cobra.Command {
 				e.app.Cwd = abs
 			}
 			if !static {
-				res, err := e.app.SonarOpen(cmd.Context(), app.SonarOpenOptions{All: all, Log: log, NoOpen: noOpen || e.opts.JSON})
+				res, err := e.app.SonarOpen(cmd.Context(), app.SonarOpenOptions{All: all, Log: log, NoOpen: noOpen || e.opts.JSON, At: at})
 				return e.emit(res, err, func(p output.Printer) {
 					if res.Message != "" {
 						p.Line("%s", res.Message)
@@ -95,6 +97,7 @@ func sonarCmd(e *env) *cobra.Command {
 	}
 	cmd.Flags().BoolVar(&static, "static", false, "the read-only file of today: no server (this is the one an agent may run)")
 	cmd.Flags().BoolVar(&all, "all", false, "the portfolio of every repo in `gtt sonar list`")
+	cmd.Flags().StringVar(&at, "at", "", "open on this card, with your session: a reference such as PROP-042, EPIC-003, REV-065")
 	cmd.Flags().BoolVar(&log, "log", false, "open the page on the latest activity")
 	cmd.Flags().BoolVar(&noOpen, "no-open", false, "generate the page and print its path without opening a browser")
 	addResolveFlags(cmd, &ro)

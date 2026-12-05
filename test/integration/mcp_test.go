@@ -113,7 +113,7 @@ func TestMCPAgainstTheDemoProjects(t *testing.T) {
 	for _, tl := range tools.Tools {
 		writes := false
 		for _, w := range app.MCPWorkTools {
-			writes = writes || (w == tl.Name && w != app.ToolQueue)
+			writes = writes || (w == tl.Name && w != app.ToolQueue && w != app.ToolSpecialistContext && w != app.ToolVerdicts)
 		}
 		if tl.Annotations.ReadOnlyHint == writes {
 			t.Errorf("%s: readOnlyHint is %v", tl.Name, tl.Annotations.ReadOnlyHint)

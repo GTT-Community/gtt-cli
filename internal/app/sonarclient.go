@@ -12,6 +12,9 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/GTT-Community/gtt-cli/internal/core"
@@ -125,6 +128,7 @@ type SonarOpenOptions struct {
 	All    bool
 	Log    bool
 	NoOpen bool
+	At     string // a reference (PROP-042, EPIC-003...) or a place of the page (`view=inbox&card=PROP-042`): open on it
 }
 
 // sonarServePaths are the repos this invocation shows: the project it is in, the portfolio (--all), or the
@@ -187,8 +191,16 @@ func (a *App) SonarOpen(ctx context.Context, o SonarOpenOptions) (SonarResult, e
 	case o.Log:
 		view = "activity"
 	}
-	target := (&url.URL{Scheme: "http", Host: fmt.Sprintf("127.0.0.1:%d", info.Port), Path: "/enter",
-		RawQuery: url.Values{"code": {MintSonarCode(secret, time.Now())}, "view": {view}}.Encode()}).String()
+	query := url.Values{"code": {MintSonarCode(secret, time.Now())}, "view": {view}}
+	if o.At != "" {
+		where, ok := a.sonarPlaceOf(o.At, paths)
+		if !ok {
+			return res, &core.Error{Code: core.ExitUsage, Unmodified: true, What: "`" + o.At + "` is not a place Sonar has.",
+				Next: "Give a reference (EPIC-001, STORY-004, PROP-042, IDEA-003, REV-065, ASK-7, DEC-2, ADR-005, GAP-3) or `gtt sonar` for the page."}
+		}
+		query.Set("at", where)
+	}
+	target := (&url.URL{Scheme: "http", Host: fmt.Sprintf("127.0.0.1:%d", info.Port), Path: "/enter", RawQuery: query.Encode()}).String()
 	if shared {
 		notes = append(notes, "The shared server of an earlier gtt was closed: each project now has its own Sonar, on its own port.")
 	}
@@ -255,3 +267,59 @@ func adminCall(port int, secret []byte, path string, body any) ([]string, error)
 
 // idleExpired: 8 hours without use. Polling the snapshot is not use: a forgotten tab must not keep the server alive.
 func (s *SonarServer) idleExpired() bool { return s.now().Sub(s.IdleSince()) > sonarIdleLimit }
+
+var (
+	atEpicStory = regexp.MustCompile(`^(?:EPIC|STORY)-[A-Za-z0-9]+$`)
+	atInbox     = regexp.MustCompile(`^(?:PROP|IDEA)-\d+$`)
+	atReview    = regexp.MustCompile(`^REV-(\d+)$`)
+	atEvent     = regexp.MustCompile(`^(?:ASK|DEC)-\d+$`)
+	atADR       = regexp.MustCompile(`^ADR-\d+$`)
+	atHealth    = regexp.MustCompile(`^(?:(?:GAP|OBS)-\d+|(?:GOV|DEF|DLV|GTT|CODE)-[A-Z0-9-]+)$`)
+	revAttended = regexp.MustCompile(`(?m)^(?:Atendida|Attended):`)
+	revHeading  = regexp.MustCompile(`(?m)^# REV-\d+ · [^·\n]+ · ((?:PROP|IDEA)-\d+)`)
+)
+
+// sonarPlaceOf is the place in the page of what a person (or an agent's message) names: the same places gtt-link.sh gives
+// (.gtt/scripts/gtt_link.py, route), so a link from the chat and `gtt sonar --at` arrive on the same card. A place already
+// written as `view=...` is taken as it is. With several projects shown, the one this command runs in is named.
+func (a *App) sonarPlaceOf(at string, paths []string) (string, bool) {
+	at = strings.Trim(strings.TrimSpace(at), ".,;:()[]")
+	where := ""
+	switch {
+	case sonarRouteOK.MatchString(at):
+		return at, true
+	case atEpicStory.MatchString(at):
+		where = "view=plan&q=" + quoteAt(at)
+	case atInbox.MatchString(at):
+		where = "view=inbox&card=" + quoteAt(at)
+	case atReview.MatchString(at):
+		where = "view=inbox"
+		if len(paths) == 1 {
+			if n, err := strconv.Atoi(atReview.FindStringSubmatch(at)[1]); err == nil {
+				name := fmt.Sprintf("REV-%03d", n)
+				if data, err := os.ReadFile(filepath.Join(paths[0], "gtt-domain", "pending", name+".md")); err == nil {
+					if !revAttended.Match(data) { // still waiting: its card in the Plan holds the options (the entry's page only parks or rejects)
+						where = "view=plan&n=" + name + "&at=need-" + name
+					} else if m := revHeading.FindSubmatch(data); m != nil {
+						where = "view=inbox&card=" + string(m[1])
+					}
+				}
+			}
+		}
+	case atEvent.MatchString(at):
+		where = "view=plan&n=" + at + "&at=need-" + at
+	case atADR.MatchString(at):
+		where = "view=design&dt=adr"
+	case atHealth.MatchString(at):
+		where = "view=health&hq=" + quoteAt(at)
+	default:
+		return "", false
+	}
+	if len(paths) > 1 {
+		where += "&repo=" + quoteAt(a.Cwd)
+	}
+	return where, sonarRouteOK.MatchString(where)
+}
+
+// quoteAt escapes a value of the page's address the way the page reads it (a space is %20, never +).
+func quoteAt(v string) string { return strings.ReplaceAll(url.QueryEscape(v), "+", "%20") }

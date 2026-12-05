@@ -173,7 +173,7 @@ func (a *App) log(root, operation, result string, extra map[string]any) {
 var humanActs = map[string]bool{"answer": true, "approve": true, "promote": true, "undo": true, "freeze": true, "run": true,
 	"change.request": true, "proposal.withdraw": true, "idea.add": true, "idea.park": true, "idea.drop": true,
 	"inbox.add": true, "sonar.act": true, "inbox.park": true, "inbox.reject": true, "inbox.reopen": true, "inbox.drop": true, "inbox.priority": true,
-	"adr.new": true, "adr.adopt": true, "inbox.migrate": true}
+	"adr.new": true, "adr.adopt": true, "inbox.migrate": true, "specialist.apply": true, "verdict.override": true}
 
 // validation is the Bootstrap's validation result.
 type validation struct {

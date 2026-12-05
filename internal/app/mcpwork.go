@@ -26,10 +26,18 @@ const (
 	ToolTriage   = "gtt_triage"
 	ToolPropose  = "gtt_propose"
 	ToolRunPlan  = "gtt_run_plan"
+
+	// The specialists: the reviewers of the project. The agent reads what a role needs, records what it found and drafts an adjustment;
+	// whether a verdict lets work go on is the project's rule, and applying a draft is the person's act (Sonar), never a tool.
+	ToolSpecialistContext = "gtt_specialist_context"
+	ToolVerdicts          = "gtt_verdicts"
+	ToolVerdictRecord     = "gtt_verdict_record"
+	ToolSpecialistPropose = "gtt_specialist_propose"
 )
 
 // MCPWorkTools lists the tools of the agent's work (ToolQueue only reads).
-var MCPWorkTools = []string{ToolQueue, ToolStorySet, ToolStoryAdd, ToolAsk, ToolDecision, ToolApplied, ToolTriage, ToolPropose, ToolRunPlan}
+var MCPWorkTools = []string{ToolQueue, ToolStorySet, ToolStoryAdd, ToolAsk, ToolDecision, ToolApplied, ToolTriage, ToolPropose, ToolRunPlan,
+	ToolSpecialistContext, ToolVerdicts, ToolVerdictRecord, ToolSpecialistPropose}
 
 const (
 	opAgentQueue = "agent.queue"
@@ -41,11 +49,17 @@ const (
 	opTriage     = "inbox.triage"
 	opPropose    = "inbox.propose"
 	opRunPlan    = "run.plan"
+
+	opSpecialistContext = "specialist.context"
+	opVerdictList       = "verdict.list"
+	opVerdictRecord     = "verdict.record"
+	opSpecialistPropose = "specialist.propose"
 )
 
 func init() {
 	for tool, op := range map[string]string{ToolQueue: opAgentQueue, ToolStorySet: opStorySet, ToolStoryAdd: opStoryAdd, ToolAsk: opAsk,
-		ToolDecision: opDecide, ToolApplied: opDone, ToolTriage: opTriage, ToolPropose: opPropose, ToolRunPlan: opRunPlan} {
+		ToolDecision: opDecide, ToolApplied: opDone, ToolTriage: opTriage, ToolPropose: opPropose, ToolRunPlan: opRunPlan,
+		ToolSpecialistContext: opSpecialistContext, ToolVerdicts: opVerdictList, ToolVerdictRecord: opVerdictRecord, ToolSpecialistPropose: opSpecialistPropose} {
 		mcpToolOps[tool] = []string{op}
 	}
 	mcpToolOps[ToolStorySet] = append(mcpToolOps[ToolStorySet], OpSonarSnapshot) // it reads the block it writes over
@@ -104,6 +118,9 @@ func (a *App) MCPAct(ctx context.Context, tool string, w MCPWork) (MCPAnswer, er
 		return refused(r, fmt.Sprintf("%s: its operations could not be read.", r.name), nil), nil
 	}
 	if _, ok := declared[op]; !ok || !DoorAllows(declared, DoorMCP, op) {
+		if tool == ToolSpecialistContext || tool == ToolVerdicts || tool == ToolVerdictRecord || tool == ToolSpecialistPropose {
+			return problemAnswer(r.need(MCPNeedsSpecialists, "specialists")), nil
+		}
 		return problemAnswer(r.need(MCPNeedsWork, "the agent's work")), nil
 	}
 	args := map[string]string{}
@@ -117,6 +134,36 @@ func (a *App) MCPAct(ctx context.Context, tool string, w MCPWork) (MCPAnswer, er
 		return ""
 	}
 	switch tool {
+	case ToolSpecialistContext, ToolVerdicts:
+		if tool == ToolSpecialistContext {
+			if n := need("role"); n != "" {
+				return fail("role is needed: designer, challenger, arch-reviewer, tester, inspector or security")
+			}
+			args["role"] = strings.TrimSpace(w.Strs["role"])
+		}
+		if v := strings.TrimSpace(w.Strs["ref"]); v != "" {
+			args["ref"] = v
+		}
+		var doc map[string]any
+		if err := a.mcpRun(ctx, r.b, tool, op, args, &doc); err != nil {
+			return refused(r, fmt.Sprintf("%s: %s", r.name, err.Error()), nil), nil
+		}
+		doc["ok"], doc["repo"] = true, r.name
+		return MCPAnswer{Summary: mcpWorkSummary(r.lang, r.name, tool, w, doc), Data: doc}, nil
+	case ToolVerdictRecord:
+		if n := need("role", "ref", "verdict", "sha"); n != "" {
+			return fail(n + " is needed: read the context first (gtt_specialist_context) and record the verdict with the sha it gave")
+		}
+		for _, k := range []string{"role", "ref", "verdict", "sha", "findings", "report_file", "model"} {
+			if v := strings.TrimSpace(w.Strs[k]); v != "" {
+				args[k] = v
+			}
+		}
+	case ToolSpecialistPropose:
+		if n := need("role", "file"); n != "" {
+			return fail(n + " is needed")
+		}
+		args["role"], args["file"] = strings.TrimSpace(w.Strs["role"]), strings.TrimSpace(w.Strs["file"])
 	case ToolQueue:
 		var q map[string]any
 		if err := a.mcpRun(ctx, r.b, tool, op, nil, &q); err != nil {
@@ -229,6 +276,16 @@ func mcpWorkSummary(lang, repo, tool string, w MCPWork, out map[string]any) stri
 		return tr(lang, fmt.Sprintf("%s: %s triaged.", repo, w.Strs["ref"]), fmt.Sprintf("%s: %s en triage.", repo, w.Strs["ref"]))
 	case ToolPropose:
 		return tr(lang, repo+": the proposal is registered; the person decides.", repo+": la propuesta quedó registrada; la decide la persona.")
+	case ToolSpecialistContext:
+		return tr(lang, fmt.Sprintf("%s: the context of %s is ready.", repo, w.Strs["role"]), fmt.Sprintf("%s: el contexto de %s está listo.", repo, w.Strs["role"]))
+	case ToolVerdicts:
+		return tr(lang, repo+": the verdicts.", repo+": los veredictos.")
+	case ToolVerdictRecord:
+		return tr(lang, fmt.Sprintf("%s: the verdict of %s on %s is recorded. It approves nothing: what ratifies is the person's.", repo, w.Strs["role"], w.Strs["ref"]),
+			fmt.Sprintf("%s: el veredicto de %s sobre %s quedó registrado. No aprueba nada: lo que ratifica es de la persona.", repo, w.Strs["role"], w.Strs["ref"]))
+	case ToolSpecialistPropose:
+		return tr(lang, fmt.Sprintf("%s: the draft for %s is staged. The person reads it and applies it in Sonar; you cannot.", repo, w.Strs["role"]),
+			fmt.Sprintf("%s: el borrador de %s quedó listo. La persona lo lee y lo aplica en Sonar; tú no puedes.", repo, w.Strs["role"]))
 	case ToolRunPlan:
 		return tr(lang, fmt.Sprintf("%s: the run %s is ready; hand the person its command, nothing more.", repo, str(out["id"])),
 			fmt.Sprintf("%s: el plan %s está listo; entrégale a la persona su comando, nada más.", repo, str(out["id"])))

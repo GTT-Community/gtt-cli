@@ -34,6 +34,34 @@ type storyAddIn struct {
 	Origin     string `json:"origin,omitempty" jsonschema:"the entry it comes from, for example IDEA-004"`
 }
 
+type specialistContextIn struct {
+	Repo string `json:"repo,omitempty" jsonschema:"repo of the portfolio; omit for the project this server runs in"`
+	Role string `json:"role" jsonschema:"the specialist: designer, challenger, arch-reviewer, tester, inspector or security"`
+	Ref  string `json:"ref,omitempty" jsonschema:"what to review: STORY-n, an Epic, a proposal or an ADR; omit for what is coming next"`
+}
+
+type verdictsIn struct {
+	Repo string `json:"repo,omitempty" jsonschema:"repo of the portfolio; omit for the project this server runs in"`
+	Ref  string `json:"ref,omitempty" jsonschema:"only the verdicts on this Story or Epic"`
+}
+
+type verdictRecordIn struct {
+	Repo       string `json:"repo,omitempty" jsonschema:"repo of the portfolio; omit for the project this server runs in"`
+	Role       string `json:"role" jsonschema:"the specialist whose review this is"`
+	Ref        string `json:"ref" jsonschema:"what was reviewed"`
+	Verdict    string `json:"verdict" jsonschema:"the specialist's own word, in the project's language (the context lists the three it may use)"`
+	Sha        string `json:"sha" jsonschema:"the sha the context gave: the work as it was when it was reviewed"`
+	Findings   string `json:"findings,omitempty" jsonschema:"how many findings the report holds, as a number"`
+	ReportFile string `json:"report_file,omitempty" jsonschema:"a file of the project that holds the full report"`
+	Model      string `json:"model,omitempty" jsonschema:"the model that reviewed it"`
+}
+
+type specialistProposeIn struct {
+	Repo string `json:"repo,omitempty" jsonschema:"repo of the portfolio; omit for the project this server runs in"`
+	Role string `json:"role" jsonschema:"the specialist to adjust for this project"`
+	File string `json:"file" jsonschema:"a file with the project's text for that specialist: it can only narrow what the role may do, never widen it"`
+}
+
 type askIn struct {
 	Repo        string   `json:"repo,omitempty" jsonschema:"repo of the portfolio; omit for the project this server runs in"`
 	Type        string   `json:"type" jsonschema:"the kind of question (product, money, legal, security, account, architecture...): what only the person can decide"`
@@ -169,5 +197,26 @@ func registerWork(s *mcp.Server, a *app.App) {
 			}
 			return answer(app.ToolRunPlan, req, app.MCPWork{Repo: in.Repo, Spec: map[string]any{"slug": in.Slug, "what": in.What, "why": in.Why, "changes": in.Changes,
 				"steps": steps, "checks": in.Checks, "next": in.Next}})
+		})
+	mcp.AddTool(s, &mcp.Tool{Name: app.ToolSpecialistContext, Title: "Context of a specialist", Annotations: reads("Context of a specialist"),
+		Description: "Read what a reviewer of this project needs for a Story or an Epic: its text, the diff, the rules, what GTT already computed and the sha to record the verdict with. Read only."},
+		func(_ context.Context, req *mcp.CallToolRequest, in specialistContextIn) (*mcp.CallToolResult, any, error) {
+			return answer(app.ToolSpecialistContext, req, app.MCPWork{Repo: in.Repo, Strs: map[string]string{"role": in.Role, "ref": in.Ref}})
+		})
+	mcp.AddTool(s, &mcp.Tool{Name: app.ToolVerdicts, Title: "Verdicts", Annotations: reads("Verdicts"),
+		Description: "Read the verdicts the specialists recorded, and whether each still holds for the work as it is now. Read only."},
+		func(_ context.Context, req *mcp.CallToolRequest, in verdictsIn) (*mcp.CallToolResult, any, error) {
+			return answer(app.ToolVerdicts, req, app.MCPWork{Repo: in.Repo, Strs: map[string]string{"ref": in.Ref}})
+		})
+	mcp.AddTool(s, &mcp.Tool{Name: app.ToolVerdictRecord, Title: "Record a verdict", Annotations: writes("Record a verdict"),
+		Description: "Record what a specialist found, in the file where GTT can check it. A verdict approves nothing and ratifies nothing: only whether the work may go on is decided by the project's rule, and the person can always override it. It is refused when the work changed since the context was read."},
+		func(_ context.Context, req *mcp.CallToolRequest, in verdictRecordIn) (*mcp.CallToolResult, any, error) {
+			return answer(app.ToolVerdictRecord, req, app.MCPWork{Repo: in.Repo, Strs: map[string]string{"role": in.Role, "ref": in.Ref, "verdict": in.Verdict, "sha": in.Sha,
+				"findings": in.Findings, "report_file": in.ReportFile, "model": in.Model}})
+		})
+	mcp.AddTool(s, &mcp.Tool{Name: app.ToolSpecialistPropose, Title: "Draft an adjustment of a specialist", Annotations: writes("Draft an adjustment of a specialist"),
+		Description: "Stage a draft of how a specialist should work in this project. Nothing changes: the person reads what would change and applies it in Sonar. A draft can only narrow the role, never give it more permissions."},
+		func(_ context.Context, req *mcp.CallToolRequest, in specialistProposeIn) (*mcp.CallToolResult, any, error) {
+			return answer(app.ToolSpecialistPropose, req, app.MCPWork{Repo: in.Repo, Strs: map[string]string{"role": in.Role, "file": in.File}})
 		})
 }

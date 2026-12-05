@@ -346,12 +346,30 @@ func (s *SonarServer) enter(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.SetCookie(w, &http.Cookie{Name: sonarCookie, Value: s.sessionToken(), Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
+	// `at` is the exact place inside the page (`view=inbox&card=PROP-042`): the person arrives with their cookie AND on the card.
+	// It is only ever the part after `#/`, so it can reach nothing but a place of this page.
+	if at := r.URL.Query().Get("at"); sonarRouteOK.MatchString(at) {
+		http.Redirect(w, r, "/#/"+at, http.StatusFound)
+		return
+	}
 	view := r.URL.Query().Get("view")
 	if !regexp.MustCompile(`^[a-z]{1,16}$`).MatchString(view) {
 		view = "plan"
 	}
 	http.Redirect(w, r, "/#/view="+view, http.StatusFound)
 }
+
+// sonarRouteOK is a place in the page: `view=...` and its parameters, nothing that could be a path, a scheme or a second fragment.
+var sonarRouteShape = regexp.MustCompile(`^view=[a-z]{1,16}(&[A-Za-z0-9_-]{1,12}=[A-Za-z0-9_.:%~+,-]*){0,6}$`)
+
+type routeCheck struct{}
+
+// MatchString says whether `at` is a place of the page (and not longer than any real one).
+func (routeCheck) MatchString(at string) bool {
+	return len(at) <= 600 && sonarRouteShape.MatchString(at)
+}
+
+var sonarRouteOK routeCheck
 
 // ------------------------------------------------------------------------------------------------ snapshots
 
@@ -493,7 +511,13 @@ func (s *SonarServer) read(ctx context.Context, path string, withDocs bool) *rep
 	rs.version = row.Version
 	finish := func(entry map[string]any) *repoState {
 		rs.entry = entry
-		rs.raw, _ = json.Marshal(entry)
+		// The renderer of the Bootstrap reads a snapshot as it is, or `{"stale": ...}`; the page's payload wraps a snapshot in `{"snapshot": ...}`.
+		// Handing it the wrapped one drew the static page (the one every link opens without the person's cookie) with no repo at all.
+		body := any(entry)
+		if snap, wrapped := entry["snapshot"]; wrapped {
+			body = snap
+		}
+		rs.raw, _ = json.Marshal(body)
 		return rs
 	}
 	if row.State != "ok" && row.State != "update" {
