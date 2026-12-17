@@ -291,6 +291,8 @@ func (s *SonarServer) serve(w http.ResponseWriter, r *http.Request) {
 			s.act(w, r)
 		case "/api/ratify":
 			s.ratify(w, r)
+		case "/api/doc":
+			s.docAPI(w, r) // only GET reads a document: this answers 405
 		case "/api/agent/send":
 			s.agentSend(w, r)
 		case "/api/agent/stop":
@@ -330,6 +332,8 @@ func (s *SonarServer) get(w http.ResponseWriter, r *http.Request) {
 		}
 		s.touch()
 		s.agentState(w, r)
+	case p == "/api/doc":
+		s.docAPI(w, r)
 	case strings.HasPrefix(p, "/fonts/"):
 		s.font(w, r, strings.TrimPrefix(p, "/fonts/"))
 	default:

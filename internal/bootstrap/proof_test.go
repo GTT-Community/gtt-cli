@@ -67,3 +67,44 @@ func TestTheProofOnlyGoesWithAnActThatWrites(t *testing.T) {
 		t.Errorf("one that already comes with it is not asked again: %v %v", env, err)
 	}
 }
+
+// An act the catalog marks `human_when: frozen` (registering a document) is proven only once the project is frozen: before the
+// freeze the Bootstrap asks nothing, so the CLI neither needs the key nor signs.
+func TestTheProofOfAnActAskedOnlyOnceFrozenWaitsForTheFreeze(t *testing.T) {
+	root, home := t.TempDir(), t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv(passEnv, "")
+	if err := os.MkdirAll(filepath.Join(root, ".gtt", "local"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, filepath.FromSlash(proofRecord)), []byte("{}"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	op := ports.Operation{HumanAuthority: true, HumanWhen: "frozen", Mutates: true, Effect: "write"}
+	req := ports.OperationRequest{Operation: "source.adopt", Apply: true, ConfirmedByHuman: true}
+	r := &Runtime{root: root}
+	// no key and not frozen: nothing is asked and nothing fails
+	if env, err := r.proof(op, req, []string{"file=docs/a.md"}); err != nil || env != nil {
+		t.Fatalf("before the freeze: %v %v", env, err)
+	}
+	// frozen: the act needs its proof, and with no key that is said
+	if err := os.MkdirAll(filepath.Join(root, "gtt-domain"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "gtt-domain", ".frozen"), []byte("x\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.proof(op, req, []string{"file=docs/a.md"}); err == nil {
+		t.Error("frozen: an act of the person with no key is not proven")
+	}
+	if err := os.MkdirAll(filepath.Join(home, ".gtt", "human"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(home, ".gtt", "human", "key"), []byte(strings.Repeat("cd", 32)+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if env, err := r.proof(op, req, []string{"file=docs/a.md"}); err != nil || len(env) != 1 || !strings.HasPrefix(env[0], tokenEnv+"=v1.") {
+		t.Errorf("frozen, with the key: %v %v", env, err)
+	}
+}

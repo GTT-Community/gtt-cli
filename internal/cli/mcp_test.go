@@ -12,7 +12,7 @@ import (
 	"github.com/GTT-Community/gtt-cli/internal/app"
 )
 
-// Criterion 41: the server answers the protocol handshake and lists the tools: seven that read and those of the work, none named after an act of the person.
+// Criterion 41: the server answers the protocol handshake and lists the tools: nine that read and those of the work, none named after an act of the person.
 func TestMCPHandshakeListsTheReadingAndTheWorkingTools(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
@@ -52,7 +52,7 @@ func TestMCPHandshakeListsTheReadingAndTheWorkingTools(t *testing.T) {
 	want := append([]string(nil), app.MCPToolOrder...)
 	sort.Strings(got)
 	sort.Strings(want)
-	if len(got) != 7+len(app.MCPWorkTools) {
+	if len(got) != 9+len(app.MCPWorkTools) {
 		t.Fatalf("got %d tools: %v", len(got), got)
 	}
 	for i := range want {

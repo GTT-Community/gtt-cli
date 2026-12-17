@@ -75,8 +75,8 @@ func TestSonarPlaceOfNamesTheSamePlacesAsTheLinkHelper(t *testing.T) {
 	for ref, want := range map[string]string{
 		"PROP-042":                 "view=inbox&card=PROP-042",
 		"IDEA-3":                   "view=inbox&card=IDEA-3",
-		"EPIC-110":                 "view=plan&q=EPIC-110",
-		"STORY-4a":                 "view=plan&q=STORY-4a",
+		"EPIC-110":                 "view=backlog&q=EPIC-110",
+		"STORY-4a":                 "view=backlog&q=STORY-4a",
 		"REV-65":                   "view=plan&n=REV-065&at=need-REV-065", // a review that waits opens its own card, the one with the options
 		"REV-66":                   "view=inbox&card=PROP-043",            // answered: the entry's page is where it is
 		"REV-9":                    "view=inbox",
@@ -97,5 +97,48 @@ func TestSonarPlaceOfNamesTheSamePlacesAsTheLinkHelper(t *testing.T) {
 	}
 	if got, _ := a.sonarPlaceOf("PROP-042", []string{root, "/other"}); !strings.Contains(got, "&repo=") {
 		t.Errorf("with several projects the one asked for is named: %q", got)
+	}
+}
+
+// A place written as a route is taken as it is when the server accepts it, and otherwise without what the page remembers about
+// what is open (`open`, `shut`, `qe`), in that order, until it does. Never anything else is cut.
+func TestALongRouteGivesUpWhatIsOpenAndNothingElse(t *testing.T) {
+	a := &App{}
+	long := strings.Repeat("EPIC-110,", 80)
+	for name, c := range map[string]struct {
+		at   string
+		want string
+		ok   bool
+	}{
+		"fits":                   {"view=backlog&q=EPIC-110&open=EPIC-110", "view=backlog&q=EPIC-110&open=EPIC-110", true},
+		"too long, open goes":    {"view=backlog&q=EPIC-110&open=" + long + "&by=document", "view=backlog&q=EPIC-110&by=document", true},
+		"too long, shut goes":    {"view=backlog&q=STORY-4&shut=" + long + long, "view=backlog&q=STORY-4", true},
+		"qe goes last":           {"view=backlog&q=EPIC-1&open=" + long + "&qe=" + long + "&g=doc", "view=backlog&q=EPIC-1&g=doc", true},
+		"too many, none of them": {"view=backlog&a=1&b=2&c=3&d=4&e=5&f=6&g=7", "", false},
+		"too many, open is one":  {"view=backlog&a=1&b=2&c=3&d=4&e=5&f=6&open=x", "view=backlog&a=1&b=2&c=3&d=4&e=5&f=6", true},
+		"still too long":         {"view=backlog&q=" + strings.Repeat("A", 700), "", false},
+		"not a place":            {"view=Plan", "", false},
+		"a second fragment":      {"view=backlog&q=EPIC-1#/x", "", false},
+	} {
+		got, ok := a.sonarPlaceOf(c.at, []string{"/p"})
+		if ok != c.ok || got != c.want {
+			t.Errorf("%s: got %q %v, want %q %v", name, got, ok, c.want, c.ok)
+		}
+		if ok && !sonarRouteOK.MatchString(got) {
+			t.Errorf("%s: the server would refuse %q", name, got)
+		}
+	}
+}
+
+// Epics and Stories always open the Backlog, whatever the project's Bootstrap; the cards of "needs you" stay in the Plan.
+func TestAtEpicAndStoryAlwaysOpenTheBacklogAndTheNeedCardsStayInThePlan(t *testing.T) {
+	a := &App{Cwd: "/p"}
+	for ref, want := range map[string]string{"EPIC-7": "view=backlog&q=EPIC-7", "STORY-12": "view=backlog&q=STORY-12", "ASK-3": "view=plan&n=ASK-3&at=need-ASK-3", "DEC-4": "view=plan&n=DEC-4&at=need-DEC-4"} {
+		if got, ok := a.sonarPlaceOf(ref, []string{"/p"}); !ok || got != want {
+			t.Errorf("%s: %q %v, want %q", ref, got, ok, want)
+		}
+	}
+	if got, _ := a.sonarPlaceOf("EPIC-7", []string{"/p", "/q"}); got != "view=backlog&q=EPIC-7&repo=%2Fp" {
+		t.Errorf("with several projects: %q", got)
 	}
 }

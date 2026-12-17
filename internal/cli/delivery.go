@@ -169,9 +169,13 @@ func renderPlan(p output.Printer, r app.DeliveryPlan, lanes bool) {
 	}
 	p.Line("Delivery plan - profile %s, %s", r.Profile, cal)
 	if m, ok := r.Lanes.(map[string]any); ok {
-		for lane, ids := range m {
+		fronts := r.FrontOrder
+		if len(fronts) != len(m) { // a plan that did not come through DeliveryPlanFor: alphabetical, never the random order of a map
+			fronts = app.FrontOrder(r.Lanes, nil)
+		}
+		for _, lane := range fronts {
 			var list []string
-			if arr, ok := ids.([]any); ok {
+			if arr, ok := m[lane].([]any); ok {
 				for _, v := range arr {
 					list = append(list, fmt.Sprint(v))
 				}

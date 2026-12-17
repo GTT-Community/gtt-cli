@@ -11,15 +11,15 @@ import (
 )
 
 // mcpCmd is `gtt mcp`: the portfolio read by Claude over the Model Context Protocol, on stdin and stdout. It
-// opens no port and no network, and it only reads: the seven tools answer from declared read-only operations
+// opens no port and no network, and it only reads: the nine tools answer from declared read-only operations
 // (see MCPToolOrder and the table in internal/app/doors.go).
 func mcpCmd(e *env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "mcp",
 		Short: "Let your agent ask about your projects and do its work in them (MCP server over stdio)",
 		Long: "gtt mcp is an MCP server over stdio for any MCP client: the claude command-line client, Claude Desktop, Kiro. It is the agent's\n" +
-			"door to GTT. Seven tools read (gtt_projects, gtt_findings, gtt_ready, gtt_needs_you, gtt_epic, gtt_activity, gtt_code) and\n" +
-			"answer with the same data as Sonar; gtt_queue says what waits for the agent. The tools of the agent's own work write: gtt_story_set,\n" +
+			"door to GTT. Nine tools read (gtt_projects, gtt_findings, gtt_ready, gtt_needs_you, gtt_epic, gtt_activity, gtt_code,\n" +
+			"gtt_order, gtt_sources) and answer with the same data as Sonar; gtt_queue says what waits for the agent. The tools of the agent's own work write: gtt_story_set,\n" +
 			"gtt_story_add, gtt_ask, gtt_decision, gtt_applied, gtt_triage, gtt_propose and gtt_run_plan. Each writes only through an operation\n" +
 			"the project's Bootstrap offers to the agent, validated by it and noted in the journal with the door and the client's name. No tool\n" +
 			"answers for you, approves, promotes, runs, undoes or freezes: those are yours. It opens no port and uses no network.\n" +
@@ -71,6 +71,13 @@ type epicIn struct {
 	paging
 }
 
+type sourcesIn struct {
+	Repo  string `json:"repo,omitempty" jsonschema:"repo of the portfolio (folder name or path); omit for the project this server runs in"`
+	Epic  string `json:"epic,omitempty" jsonschema:"only the documents this Epic came from, for example EPIC-110"`
+	State string `json:"state,omitempty" jsonschema:"only documents in this state: sin-registrar, pendiente, en-revision, con-epicas, terminado, solo-consulta or cita-sin-documento"`
+	paging
+}
+
 type codeIn struct {
 	Repo  string `json:"repo,omitempty" jsonschema:"repo of the portfolio (folder name or path); omit for the project this server runs in"`
 	Epic  string `json:"epic,omitempty" jsonschema:"limit the design-to-code view to one Epic"`
@@ -80,7 +87,7 @@ type codeIn struct {
 
 func (p paging) args() app.MCPArgs { return app.MCPArgs{Offset: p.Offset, Limit: p.Limit} }
 
-// NewMCPServer builds the server: seven read-only tools and the tools of the agent's work. A tool never fails for what a repo cannot
+// NewMCPServer builds the server: nine read-only tools and the tools of the agent's work. A tool never fails for what a repo cannot
 // give (an older Bootstrap): it answers, and says which Bootstrap release is needed.
 func NewMCPServer(a *app.App) *mcp.Server {
 	s := mcp.NewServer(&mcp.Implementation{Name: "gtt", Title: "GTT", Version: core.Version}, nil)
@@ -150,6 +157,22 @@ func NewMCPServer(a *app.App) *mcp.Server {
 				x := in.args()
 				x.Repo, x.Epic, x.Story = in.Repo, in.Epic, in.Story
 				return a.MCPCall(ctx, app.ToolCode, x)
+			})
+		})
+	mcp.AddTool(s, reg(app.ToolOrder, "GTT order", "The person's order of execution: the Epics in the order the agent takes them, what comes next and why an Epic is skipped. Read only: the order is the person's."),
+		func(ctx context.Context, _ *mcp.CallToolRequest, in repoOnly) (*mcp.CallToolResult, any, error) {
+			return handle(app.ToolOrder, func(context.Context) (app.MCPAnswer, error) {
+				x := in.args()
+				x.Repo = in.Repo
+				return a.MCPCall(ctx, app.ToolOrder, x)
+			})
+		})
+	mcp.AddTool(s, reg(app.ToolSources, "GTT sources", "The original documents of the project: their state, the Epics that came from each and the way the link was found. Read only: registering a document is the person's."),
+		func(ctx context.Context, _ *mcp.CallToolRequest, in sourcesIn) (*mcp.CallToolResult, any, error) {
+			return handle(app.ToolSources, func(context.Context) (app.MCPAnswer, error) {
+				x := in.args()
+				x.Repo, x.Epic, x.State = in.Repo, in.Epic, in.State
+				return a.MCPCall(ctx, app.ToolSources, x)
 			})
 		})
 	registerWork(s, a)

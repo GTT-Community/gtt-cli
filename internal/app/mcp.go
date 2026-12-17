@@ -15,8 +15,8 @@ import (
 	"github.com/GTT-Community/gtt-cli/internal/ports"
 )
 
-// The data side of `gtt mcp`: seven read-only tools that answer from the same declared operations as Sonar
-// (sonar.snapshot, findings.list, code.map), each through `query` and never `mutate`. The protocol itself (the
+// The data side of `gtt mcp`: nine read-only tools that answer from the same declared operations as Sonar
+// (sonar.snapshot, findings.list, code.map, order.show, source.map), each through `query` and never `mutate`. The protocol itself (the
 // SDK, stdio) lives in internal/cli; here a tool is a function from arguments to an answer, so a test can call it
 // without a transport. Which operation each tool may reach is the table in doors.go (mcpToolOps).
 
@@ -28,6 +28,8 @@ const (
 	MCPNeedsCode     = "1.26"
 	// MCPNeedsWork is the Bootstrap release that offers the agent's work to its door.
 	MCPNeedsWork = "1.37"
+	// MCPNeedsOrder is the Bootstrap release that brings the order of execution and the document map (gtt_order, gtt_sources).
+	MCPNeedsOrder = OrderNeeds
 
 	// MCPNeedsSpecialists is the Bootstrap release that brings the specialists (their context, their verdicts, their drafts).
 	MCPNeedsSpecialists = "1.38"
@@ -44,6 +46,7 @@ type MCPArgs struct {
 	Ref    string
 	Epic   string
 	Story  string
+	State  string // gtt_sources: only the documents in this state
 	Offset int
 	Limit  int
 }
@@ -155,7 +158,7 @@ const (
 	OpCodeMap       = "code.map"
 )
 
-// The seven tools of `gtt mcp`, in the order the order's table 12.1 lists them.
+// The nine tools of `gtt mcp` that read, in the order the order's table 12.1 lists them (gtt_order and gtt_sources follow the first seven).
 const (
 	ToolProjects = "gtt_projects"
 	ToolFindings = "gtt_findings"
@@ -164,10 +167,12 @@ const (
 	ToolEpic     = "gtt_epic"
 	ToolActivity = "gtt_activity"
 	ToolCode     = "gtt_code"
+	ToolOrder    = "gtt_order"
+	ToolSources  = "gtt_sources"
 )
 
-// MCPReadTools are the seven tools that only read; the tools of the agent's work follow them (mcpwork.go).
-var MCPReadTools = []string{ToolProjects, ToolFindings, ToolReady, ToolNeedsYou, ToolEpic, ToolActivity, ToolCode}
+// MCPReadTools are the nine tools that only read; the tools of the agent's work follow them (mcpwork.go).
+var MCPReadTools = []string{ToolProjects, ToolFindings, ToolReady, ToolNeedsYou, ToolEpic, ToolActivity, ToolCode, ToolOrder, ToolSources}
 
 // MCPToolOrder lists the tools as they are offered.
 var MCPToolOrder = append([]string(nil), MCPReadTools...)
@@ -182,6 +187,8 @@ var mcpToolOps = map[string][]string{
 	ToolEpic:     {OpSonarSnapshot},
 	ToolActivity: {OpSonarSnapshot},
 	ToolCode:     {OpCodeMap},
+	ToolOrder:    {OpOrderShow},
+	ToolSources:  {OpSourceMap},
 }
 
 // MCPToolOperations lists what a tool may reach (a copy).
@@ -408,6 +415,10 @@ func (a *App) MCPCall(ctx context.Context, tool string, args MCPArgs) (MCPAnswer
 		return a.mcpActivity(ctx, args), nil
 	case ToolCode:
 		return a.mcpCode(ctx, args)
+	case ToolOrder:
+		return a.mcpOrder(ctx, args)
+	case ToolSources:
+		return a.mcpSources(ctx, args)
 	}
 	return MCPAnswer{}, fmt.Errorf("unknown tool %q (the tools of the agent's work are MCPAct)", tool)
 }

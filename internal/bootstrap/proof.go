@@ -35,6 +35,11 @@ func (r *Runtime) proof(op ports.Operation, req ports.OperationRequest, args []s
 	if !op.HumanAuthority || !req.Apply {
 		return nil, nil
 	}
+	if op.HumanWhen == "frozen" { // the Bootstrap asks nothing of this act before the freeze: neither does the key
+		if _, err := os.Stat(filepath.Join(r.root, "gtt-domain", ".frozen")); err != nil {
+			return nil, nil
+		}
+	}
 	if _, err := os.Stat(filepath.Join(r.root, filepath.FromSlash(proofRecord))); os.IsNotExist(err) {
 		return nil, nil
 	}

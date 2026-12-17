@@ -325,7 +325,7 @@ func TestMCPTableReachesNoHumanAuthorityNoMutationNoRatification(t *testing.T) {
 	sort.Strings(tools)
 	want := append([]string(nil), MCPToolOrder...)
 	sort.Strings(want)
-	if !reflect.DeepEqual(tools, want) || len(tools) != 7+len(MCPWorkTools) {
+	if !reflect.DeepEqual(tools, want) || len(tools) != 9+len(MCPWorkTools) {
 		t.Errorf("the table lists %v, the server offers %v", tools, want)
 	}
 	// every operation a tool uses is one the catalog offers through the agent's door

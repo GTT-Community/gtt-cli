@@ -107,7 +107,7 @@ func TestMCPAgainstTheDemoProjects(t *testing.T) {
 	s := startMCP(t, p1, p1, p2)
 
 	tools, err := s.cs.ListTools(context.Background(), nil)
-	if err != nil || len(tools.Tools) != 7+len(app.MCPWorkTools) {
+	if err != nil || len(tools.Tools) != 9+len(app.MCPWorkTools) {
 		t.Fatalf("tools: %v %v", err, tools)
 	}
 	for _, tl := range tools.Tools {

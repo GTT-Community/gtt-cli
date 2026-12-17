@@ -37,7 +37,16 @@ type actRequest struct {
 	Repo string                     `json:"repo"`
 	Op   string                     `json:"op"`
 	Args map[string]json.RawMessage `json:"args"`
+	// Dry asks what the act would do and writes nothing (the page shows the effect of an order before it is saved). Only the acts that
+	// have a dry run of their own offer it (dryActs); the answer is what the Bootstrap says its dry run would do.
+	Dry bool `json:"dry"`
 }
+
+// newInOrderRelease are the acts a Bootstrap before the order and the document map does not declare: said as an update, not as a refusal.
+var newInOrderRelease = map[string]bool{OpOrderSet: true, OpSourceAdd: true, OpSourceAdopt: true, OpSourceUse: true, OpSourceHide: true}
+
+// dryActs are the acts a page may rehearse: each one's Bootstrap operation declares `apply`, and without it writes nothing.
+var dryActs = map[string]bool{OpOrderSet: true, OpSourceAdd: true, OpSourceAdopt: true, OpSourceUse: true, OpSourceHide: true}
 
 // text reads an argument as text; a number is its digits. Anything else is not text.
 func (q actRequest) text(name string) string {
@@ -102,14 +111,26 @@ func (s *SonarServer) act(w http.ResponseWriter, r *http.Request) {
 	}
 	ops, err := rs.b.Operations(r.Context())
 	if o := ops[q.Op]; err != nil || o.Effect == "ratify" || !DoorAllows(ops, DoorSonar, q.Op) { // a ratification has its own way in: /api/ratify
+		if newInOrderRelease[q.Op] && err == nil && !containsDoor(o.Doors, DoorSonar) {
+			deny(w, http.StatusNotImplemented, "this project's Bootstrap does not bring "+q.Op+" (it needs "+OrderNeeds+" or newer): run `gtt update` there")
+			return
+		}
 		deny(w, http.StatusForbidden, "this operation is not available from the page: "+q.Op)
 		return
 	}
-	req, cleanup, bad := s.mapAct(q)
+	if q.Dry && !dryActs[q.Op] {
+		deny(w, http.StatusBadRequest, "there is no dry run for this operation: "+q.Op)
+		return
+	}
+	req, cleanup, bad := s.mapAct(q, rs)
 	defer cleanup()
 	if bad != "" {
 		deny(w, http.StatusBadRequest, bad)
 		return
+	}
+	if q.Dry { // the same act, without writing: what it would do, calculated by the Bootstrap
+		req.Apply = false
+		delete(req.Args, "apply")
 	}
 	s.actMu.Lock()
 	res, err := rs.b.Execute(r.Context(), req)
@@ -139,10 +160,20 @@ func (s *SonarServer) act(w http.ResponseWriter, r *http.Request) {
 		deny(w, http.StatusBadRequest, refusalMessage(res))
 		return
 	}
-	s.invalidate() // the next snapshot is read again, after the act
-	s.App.log(rs.path, "sonar.act", "success", map[string]any{"op": q.Op, "ref": q.text("ref"), "via": "sonar"})
+	if !q.Dry {
+		s.invalidate() // the next snapshot is read again, after the act
+		s.App.log(rs.path, "sonar.act", "success", map[string]any{"op": q.Op, "ref": q.text("ref"), "via": "sonar"})
+	}
 	out := map[string]any{"ok": true}
-	if line := lastLine(res.Stdout); strings.HasPrefix(line, "{") {
+	if q.Dry {
+		out["dry_run"] = true
+	}
+	if doc, whole := wholeObject(res.Stdout); whole { // an answer printed over several lines (order.set)
+		for k, v := range doc {
+			out[k] = v
+		}
+		out["ok"] = true
+	} else if line := lastLine(res.Stdout); strings.HasPrefix(line, "{") {
 		var doc map[string]any
 		if json.Unmarshal([]byte(line), &doc) == nil {
 			for k, v := range doc {
@@ -183,6 +214,19 @@ func refusalMessage(res ports.OperationResult) string {
 	return firstMessage(res.Stdout)
 }
 
+// wholeObject reads what an operation printed as ONE JSON object, indented or not.
+func wholeObject(s string) (map[string]any, bool) {
+	s = strings.TrimSpace(s)
+	if !strings.HasPrefix(s, "{") {
+		return nil, false
+	}
+	var doc map[string]any
+	if err := json.Unmarshal([]byte(s), &doc); err != nil {
+		return nil, false
+	}
+	return doc, true
+}
+
 func lastLine(s string) string {
 	lines := strings.Split(strings.TrimSpace(s), "\n")
 	return strings.TrimSpace(lines[len(lines)-1])
@@ -190,7 +234,7 @@ func lastLine(s string) string {
 
 // mapAct turns what the page sent into the request of the declared operation. Every act carries via=sonar, so
 // the journal says who and by which door. The returned func removes any staged file.
-func (s *SonarServer) mapAct(q actRequest) (req ports.OperationRequest, cleanup func(), bad string) {
+func (s *SonarServer) mapAct(q actRequest, rs *repoState) (req ports.OperationRequest, cleanup func(), bad string) {
 	cleanup = func() {}
 	args := map[string]string{"via": "sonar"}
 	req = ports.OperationRequest{Operation: q.Op, Args: args, Apply: true, ConfirmedByHuman: true}
@@ -347,6 +391,10 @@ func (s *SonarServer) mapAct(q actRequest) (req ports.OperationRequest, cleanup 
 		delete(args, "via")
 		args["text"] = text
 		req.ConfirmedByHuman = false
+	case OpOrderSet, OpSourceAdd, OpSourceAdopt, OpSourceUse, OpSourceHide:
+		if bad := s.mapOrderAndDocs(q, rs, args); bad != "" {
+			return req, cleanup, bad
+		}
 	default:
 		return req, cleanup, "this gtt does not know how to send " + q.Op + ": update it (`gtt upgrade`)"
 	}

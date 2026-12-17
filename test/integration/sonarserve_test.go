@@ -372,7 +372,7 @@ func TestTheChatLinkIsTheOneOfTheRunningSonarOfThatProject(t *testing.T) {
 		t.Fatalf("two projects, two addresses: %v", ports)
 	}
 	for _, proj := range []string{one, two} {
-		if got := link(proj); !strings.HasPrefix(got, "STORY-001  "+ports[proj]+"#/view=plan&q=STORY-001") {
+		if got := link(proj); !strings.HasPrefix(got, "STORY-001  "+ports[proj]+"#/view=backlog&q=STORY-001") {
 			t.Errorf("the link of a project is its own server's: want %s, got %s", ports[proj], got)
 		}
 	}

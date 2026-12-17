@@ -286,10 +286,11 @@ func (a *App) sonarPlaceOf(at string, paths []string) (string, bool) {
 	at = strings.Trim(strings.TrimSpace(at), ".,;:()[]")
 	where := ""
 	switch {
-	case sonarRouteOK.MatchString(at):
-		return at, true
+	case strings.HasPrefix(at, "view="):
+		return trimRoute(at)
 	case atEpicStory.MatchString(at):
-		where = "view=plan&q=" + quoteAt(at)
+		// Always the Backlog, whatever the project's Bootstrap: a page that does not know that view takes the same filter in the Plan.
+		where = "view=backlog&q=" + quoteAt(at)
 	case atInbox.MatchString(at):
 		where = "view=inbox&card=" + quoteAt(at)
 	case atReview.MatchString(at):
@@ -319,6 +320,33 @@ func (a *App) sonarPlaceOf(at string, paths []string) (string, bool) {
 		where += "&repo=" + quoteAt(a.Cwd)
 	}
 	return where, sonarRouteOK.MatchString(where)
+}
+
+// routeTrimOrder is what a long route gives up first. The page remembers what is open and shut in its address; a route that goes
+// through `gtt sonar --at` is one the server accepts only up to 6 parameters and 600 characters, and the place (view, q, card) matters more
+// than which groups were open.
+var routeTrimOrder = []string{"open", "shut", "qe"}
+
+// trimRoute takes a place already written as `view=...` as it is when the server would accept it, and otherwise without `open`, `shut`
+// and `qe`, in that order, until it does. A route that still does not fit is not a place.
+func trimRoute(at string) (string, bool) {
+	if sonarRouteOK.MatchString(at) {
+		return at, true
+	}
+	parts := strings.Split(at, "&")
+	for _, drop := range routeTrimOrder {
+		kept := parts[:0:0]
+		for _, part := range parts {
+			if k, _, _ := strings.Cut(part, "="); k != drop {
+				kept = append(kept, part)
+			}
+		}
+		parts = kept
+		if route := strings.Join(parts, "&"); sonarRouteOK.MatchString(route) {
+			return route, true
+		}
+	}
+	return "", false
 }
 
 // quoteAt escapes a value of the page's address the way the page reads it (a space is %20, never +).

@@ -2,6 +2,8 @@ package app
 
 import (
 	"context"
+	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/GTT-Community/gtt-cli/internal/core"
@@ -81,6 +83,9 @@ type DeliveryPlan struct {
 		Story string  `json:"story"`
 		Hours float64 `json:"waiting_h"`
 	} `json:"waiting_on_you"`
+	// FrontOrder lists the fronts in the order of work: by where their first Epic stands in the order of execution the Bootstrap
+	// gives, alphabetically when it gives none. Lanes is an object, and an object has no order of its own.
+	FrontOrder []string `json:"front_order,omitempty"`
 	// WorkTrees is the `--lanes` view: one entry per front.
 	Fronts []DeliveryFront `json:"fronts,omitempty"`
 }
@@ -336,7 +341,54 @@ func (a *App) DeliveryPlanFor(ctx context.Context, lanes bool) (DeliveryPlan, er
 	}
 	_, err = a.query(ctx, p.B, "delivery.plan", args, &res)
 	res.Schema, res.Supported = core.OutputSchema, true
+	if err == nil {
+		var pos map[string]int
+		if supports(ctx, p.B, OpOrderShow) { // the one answer to what comes next; a Bootstrap without it leaves the fronts alphabetical
+			var view OrderView
+			if _, qerr := a.query(ctx, p.B, OpOrderShow, nil, &view); qerr == nil {
+				pos = map[string]int{}
+				for _, e := range view.Epics {
+					pos[e.Ref] = e.Pos
+				}
+			}
+		}
+		res.FrontOrder = FrontOrder(res.Lanes, pos)
+	}
 	return res, err
+}
+
+// FrontOrder puts the fronts of a plan in the order of work: a front comes by the place of its first Epic in the order of
+// execution (pos), and the ones whose Epics have no place, or all of them when there is no order, alphabetically.
+func FrontOrder(lanes any, pos map[string]int) []string {
+	m, ok := lanes.(map[string]any)
+	if !ok {
+		return nil
+	}
+	first := map[string]int{}
+	names := make([]string, 0, len(m))
+	for lane, ids := range m {
+		names = append(names, lane)
+		best := -1
+		if arr, ok := ids.([]any); ok {
+			for _, v := range arr {
+				if at, found := pos[fmt.Sprint(v)]; found && (best < 0 || at < best) {
+					best = at
+				}
+			}
+		}
+		first[lane] = best
+	}
+	sort.Slice(names, func(i, j int) bool {
+		a, b := first[names[i]], first[names[j]]
+		switch {
+		case a >= 0 && b >= 0 && a != b:
+			return a < b
+		case (a >= 0) != (b >= 0):
+			return a >= 0 // a front with a place comes before one without
+		}
+		return names[i] < names[j]
+	})
+	return names
 }
 
 // DeliveryReportFor is `gtt report [--epic]`.

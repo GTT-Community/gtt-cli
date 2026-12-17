@@ -97,6 +97,9 @@ type Operation struct {
 	Args           []OperationArg `json:"args"`
 	Mutates        bool           `json:"mutates"`
 	HumanAuthority bool           `json:"human_authority"`
+	// HumanWhen narrows HumanAuthority: "frozen" means the person's proof is asked only once the project is frozen (registering a
+	// document: before the freeze the agent registers without stopping). Empty: always.
+	HumanWhen string `json:"human_when"`
 	// Attach: the Bootstrap can run this operation on the person's own terminal, for one whose steps ask them.
 	Attach bool `json:"attach"`
 	// Who may call it (human, agent, any), what it does (read, write, ratify) and which doors offer it (sonar, mcp).
